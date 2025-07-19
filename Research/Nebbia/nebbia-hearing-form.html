@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nebbia Hearing Preparation Worksheet</title>
+    <style>
+        @media print {
+            body { margin: 0; }
+            .form-container { box-shadow: none; }
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.4;
+            color: #333;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .form-container {
+            max-width: 8.5in;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #1a5490;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        h2 {
+            color: #2c5aa0;
+            font-size: 16px;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            padding: 8px;
+            background-color: #e8f0fe;
+            border-left: 4px solid #1a5490;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #555;
+        }
+        
+        input[type="text"],
+        input[type="date"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus,
+        input[type="date"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #1a5490;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        
+        .checkbox-group {
+            margin: 10px 0;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            padding-left: 20px;
+        }
+        
+        input[type="checkbox"] {
+            margin-right: 10px;
+            margin-top: 3px;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        
+        .checkbox-label {
+            font-size: 14px;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin-top: 5px;
+        }
+        
+        .radio-item {
+            display: flex;
+            align-items: center;
+        }
+        
+        input[type="radio"] {
+            margin-right: 5px;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        
+        .witness-prep-section {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        
+        .final-reminders {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 20px;
+            border-radius: 4px;
+            margin-top: 25px;
+        }
+        
+        .final-reminders h2 {
+            background-color: transparent;
+            border-left: 4px solid #f39c12;
+            color: #856404;
+        }
+        
+        .final-reminders ul {
+            margin: 10px 0;
+            padding-left: 25px;
+        }
+        
+        .final-reminders li {
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #856404;
+        }
+        
+        @media print {
+            .form-container {
+                max-width: 100%;
+                padding: 20px;
+            }
+            
+            input[type="text"],
+            input[type="date"],
+            textarea,
+            select {
+                border: 1px solid #999;
+                background-color: #f9f9f9;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h1>Nebbia Hearing Preparation Worksheet</h1>
+        
+        <h2>SECTION 1: Case Information</h2>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="client_name">Client Name:</label>
+                <input type="text" id="client_name" name="client_name" required>
+            </div>
+            <div class="form-group">
+                <label for="case_number">Case Number:</label>
+                <input type="text" id="case_number" name="case_number" required>
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="division_judge">Division / Judge:</label>
+                <input type="text" id="division_judge" name="division_judge">
+            </div>
+            <div class="form-group">
+                <label for="bond_amount">Bond Amount:</label>
+                <input type="text" id="bond_amount" name="bond_amount" placeholder="$">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="charges_filed">Charges Filed:</label>
+            <textarea id="charges_filed" name="charges_filed" rows="2"></textarea>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="date_first_appearance">Date of First Appearance:</label>
+                <input type="date" id="date_first_appearance" name="date_first_appearance">
+            </div>
+            <div class="form-group">
+                <label>Nebbia Hold Imposed?</label>
+                <div class="radio-group">
+                    <div class="radio-item">
+                        <input type="radio" id="nebbia_yes" name="nebbia_hold" value="yes">
+                        <label for="nebbia_yes">Yes</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="nebbia_no" name="nebbia_hold" value="no">
+                        <label for="nebbia_no">No</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <h2>SECTION 2: Procedural Posture</h2>
+        
+        <div class="checkbox-group">
+            <div class="checkbox-item">
+                <input type="checkbox" id="objection_fap" name="objection_fap">
+                <label for="objection_fap" class="checkbox-label">Objection made at FAP (e.g., 'No factual nexus to justify Nebbia hold')</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="rule_3132" name="rule_3132">
+                <label for="rule_3132" class="checkbox-label">Rule 3.132 Detention Motion filed by State (if seeking no bond)</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="motion_modify" name="motion_modify">
+                <label for="motion_modify" class="checkbox-label">Motion to Set/Modify Nebbia Hearing filed by Defense</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="bond_packet_sent" name="bond_packet_sent">
+                <label for="bond_packet_sent" class="checkbox-label">Copy of bond packet sent to State</label>
+            </div>
+        </div>
+        
+        <h2>SECTION 3: Bond Packet & Evidence Summary</h2>
+        
+        <div class="checkbox-group">
+            <div class="checkbox-item">
+                <input type="checkbox" id="surety_affidavit" name="surety_affidavit">
+                <label for="surety_affidavit" class="checkbox-label">Surety Affidavit (no repayment expected)</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="surety_id" name="surety_id">
+                <label for="surety_id" class="checkbox-label">Surety's ID</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="surety_employment" name="surety_employment">
+                <label for="surety_employment" class="checkbox-label">Surety's proof of employment</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="bank_statements" name="bank_statements">
+                <label for="bank_statements" class="checkbox-label">Bank Statements</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="pay_stubs" name="pay_stubs">
+                <label for="pay_stubs" class="checkbox-label">Pay Stubs or Loan Documents</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="deposit_explanation" name="deposit_explanation">
+                <label for="deposit_explanation" class="checkbox-label">Explanation of Unusual Deposits</label>
+            </div>
+        </div>
+        
+        <h2>SECTION 4: Surety Witness Prep</h2>
+        
+        <div class="witness-prep-section">
+            <div class="form-group">
+                <label for="surety_name_relation">What is your name and relation to the Client?:</label>
+                <textarea id="surety_name_relation" name="surety_name_relation" rows="2"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="surety_employment_info">Where do you work and how long have you worked there?:</label>
+                <textarea id="surety_employment_info" name="surety_employment_info" rows="2"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="money_from_client">Did you receive money from the Client to post bond?:</label>
+                <input type="text" id="money_from_client" name="money_from_client">
+            </div>
+            
+            <div class="form-group">
+                <label for="expect_repayment">Do you expect to be repaid by the Client?:</label>
+                <input type="text" id="expect_repayment" name="expect_repayment">
+            </div>
+            
+            <div class="form-group">
+                <label for="source_bond_money">What is the exact source of the bond money?:</label>
+                <textarea id="source_bond_money" name="source_bond_money" rows="2"></textarea>
+            </div>
+        </div>
+        
+        <h2>SECTION 5: Oral Argument Checklist</h2>
+        
+        <div class="checkbox-group">
+            <div class="checkbox-item">
+                <input type="checkbox" id="funds_lawful" name="funds_lawful">
+                <label for="funds_lawful" class="checkbox-label">Funds came from a clean, lawful source</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="no_criminal_connection" name="no_criminal_connection">
+                <label for="no_criminal_connection" class="checkbox-label">Surety has no connection to alleged criminal activity</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="no_repayment" name="no_repayment">
+                <label for="no_repayment" class="checkbox-label">There is no promise of repayment</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="burden_met" name="burden_met">
+                <label for="burden_met" class="checkbox-label">Defense has met burden under Fla. Stat. § 903.046(2)(f)</label>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="due_process" name="due_process">
+                <label for="due_process" class="checkbox-label">Detaining without factual nexus violates due process (cite: Fleury, Casiano, Sparrow)</label>
+            </div>
+        </div>
+        
+        <div class="final-reminders">
+            <h2>FINAL REMINDERS</h2>
+            <ul>
+                <li>Objection to Nebbia must be contemporaneous at FAP.</li>
+                <li>Charges alone do not justify pretrial detention.</li>
+                <li>Prep witness thoroughly—ensure documents match testimony.</li>
+                <li>Rule 3.132 applies only to pretrial detention motions, not routine Nebbia holds.</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>
