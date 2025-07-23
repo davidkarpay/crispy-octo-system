@@ -1,0 +1,210 @@
+# Semgrep configuration for legal/security compliance
+# Focuses on attorney-client privilege and sensitive data protection
+
+rules:
+  - id: hardcoded-jwt-secret
+    patterns:
+      - pattern: jwt.sign($PAYLOAD, "...")
+      - pattern: jwt.verify($TOKEN, "...")
+    message: "Hardcoded JWT secret detected. Use environment variables."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: sql-injection-risk
+    patterns:
+      - pattern: |
+          $DB.query("... " + $INPUT + " ...")
+      - pattern: |
+          $DB.execute("... " + $INPUT + " ...")
+    message: "Potential SQL injection vulnerability. Use parameterized queries."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: sensitive-data-logging
+    patterns:
+      - pattern: console.log(..., $SSN, ...)
+      - pattern: console.log(..., $PASSWORD, ...)
+      - pattern: console.log(..., $DOB, ...)
+      - pattern: logger.info(..., $SSN, ...)
+      - pattern: logger.info(..., $PASSWORD, ...)
+    message: "Sensitive data may be logged. Avoid logging PII."
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  - id: weak-crypto-algorithm
+    patterns:
+      - pattern: crypto.createHash("md5")
+      - pattern: crypto.createHash("sha1")
+      - pattern: bcrypt.hash($PASSWORD, $ROUNDS)
+    where:
+      - metavariable-comparison:
+          metavariable: $ROUNDS
+          comparison: $ROUNDS < 10
+    message: "Weak cryptographic algorithm or insufficient rounds."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: attorney-client-data-exposure
+    patterns:
+      - pattern: |
+          app.get("/api/clients", function($REQ, $RES) {
+            $RES.json($CLIENTS)
+          })
+    message: "Client data endpoint may not have proper authorization."
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  - id: missing-input-validation
+    patterns:
+      - pattern: |
+          app.post($PATH, function($REQ, $RES) {
+            $CODE
+          })
+    where:
+      - not:
+          pattern-inside: |
+            app.post($PATH, $MIDDLEWARE, function($REQ, $RES) {
+              $CODE
+            })
+    message: "Missing input validation middleware on POST endpoint."
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  - id: cors-allow-all
+    patterns:
+      - pattern: |
+          cors({
+            origin: "*"
+          })
+      - pattern: |
+          cors({
+            origin: true
+          })
+    message: "CORS allows all origins. Restrict for production."
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  - id: debug-info-exposure
+    patterns:
+      - pattern: |
+          $RES.status(500).json({
+            error: $ERR.stack
+          })
+      - pattern: |
+          $RES.status(500).json({
+            error: $ERR.message,
+            stack: $ERR.stack
+          })
+    message: "Debug information exposed in error response."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: unencrypted-database-connection
+    patterns:
+      - pattern: |
+          new Sequelize($DB_URL, {
+            dialect: "postgres",
+            ssl: false
+          })
+      - pattern: |
+          createConnection({
+            ssl: false
+          })
+    message: "Database connection not encrypted. Enable SSL for production."
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  - id: client-side-secret
+    patterns:
+      - pattern: |
+          const API_KEY = "..."
+      - pattern: |
+          const SECRET = "..."
+      - pattern: |
+          localStorage.setItem("token", $TOKEN)
+    message: "Secrets should not be stored client-side."
+    languages: [javascript, typescript]
+    paths:
+      include:
+        - "frontend/**"
+    severity: ERROR
+
+  - id: nosql-injection
+    patterns:
+      - pattern: |
+          $MODEL.find($QUERY)
+      - pattern: |
+          $MODEL.findOne($QUERY)
+    where:
+      - pattern-inside: |
+          function handler($REQ, $RES) {
+            ...
+            $QUERY = $REQ.body
+            ...
+          }
+    message: "Potential NoSQL injection. Validate and sanitize input."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: missing-rate-limiting
+    patterns:
+      - pattern: |
+          app.post("/api/auth/login", function($REQ, $RES) {
+            $CODE
+          })
+    where:
+      - not:
+          pattern-inside: |
+            app.use(rateLimit(...))
+    message: "Authentication endpoints should have rate limiting."
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  - id: insecure-session-config
+    patterns:
+      - pattern: |
+          session({
+            secure: false
+          })
+      - pattern: |
+          session({
+            httpOnly: false
+          })
+    message: "Insecure session configuration detected."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: python-sql-injection
+    patterns:
+      - pattern: |
+          cursor.execute("SELECT * FROM users WHERE id = " + $USER_ID)
+      - pattern: |
+          cursor.execute(f"SELECT * FROM users WHERE id = {$USER_ID}")
+    message: "Potential SQL injection in Python. Use parameterized queries."
+    languages: [python]
+    severity: ERROR
+
+  - id: python-weak-random
+    patterns:
+      - pattern: random.random()
+      - pattern: random.randint(...)
+    message: "Weak random number generator. Use secrets module for security."
+    languages: [python]
+    severity: WARNING
+
+  - id: flask-debug-mode
+    patterns:
+      - pattern: app.run(debug=True)
+      - pattern: |
+          app.config['DEBUG'] = True
+    message: "Flask debug mode enabled. Disable for production."
+    languages: [python]
+    severity: ERROR
+
+  - id: pickle-deserialization
+    patterns:
+      - pattern: pickle.loads($DATA)
+      - pattern: pickle.load($FILE)
+    message: "Pickle deserialization can execute arbitrary code."
+    languages: [python]
+    severity: ERROR

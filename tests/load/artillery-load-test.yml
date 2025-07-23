@@ -1,0 +1,263 @@
+config:
+  target: 'http://localhost:3001'
+  phases:
+    # Warm up phase
+    - duration: 60
+      arrivalRate: 5
+      name: "Warm up"
+    # Ramp up phase
+    - duration: 300
+      arrivalRate: 10
+      name: "Ramp up load"
+    # Sustained load phase
+    - duration: 600
+      arrivalRate: 25
+      name: "Sustained load"
+    # Peak load phase
+    - duration: 180
+      arrivalRate: 50
+      name: "Peak load"
+    # Cool down phase
+    - duration: 120
+      arrivalRate: 5
+      name: "Cool down"
+  
+  # HTTP configuration
+  http:
+    timeout: 10
+    pool: 10
+  
+  # Payload for test data
+  payload:
+    path: "test-data.csv"
+    fields:
+      - "email"
+      - "password"
+      - "firstName"
+      - "lastName"
+    order: sequence
+  
+  # Variables
+  variables:
+    baseApiUrl: "/api"
+    testCasePrefix: "ARTILLERY"
+  
+  # Performance thresholds
+  ensure:
+    p95: 2000  # 95th percentile response time under 2 seconds
+    p99: 5000  # 99th percentile response time under 5 seconds
+    maxErrorRate: 5  # Error rate below 5%
+
+scenarios:
+  # Authentication load test
+  - name: "Authentication Flow"
+    weight: 30
+    flow:
+      - post:
+          url: "{{ baseApiUrl }}/auth/login"
+          json:
+            email: "{{ email }}"
+            password: "{{ password }}"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+            - json: "$.user.id"
+              as: "userId"
+          expect:
+            - statusCode: [200, 400]  # 400 for invalid credentials is acceptable
+            - contentType: json
+
+  # Dashboard and navigation load test
+  - name: "Dashboard Operations"
+    weight: 25
+    flow:
+      - post:
+          url: "{{ baseApiUrl }}/auth/login"
+          json:
+            email: "test.attorney@example.com"
+            password: "TestPassword123!"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+      
+      - get:
+          url: "{{ baseApiUrl }}/dashboard/stats"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+            - contentType: json
+
+      - get:
+          url: "{{ baseApiUrl }}/cases"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      - get:
+          url: "{{ baseApiUrl }}/clients"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      - get:
+          url: "{{ baseApiUrl }}/hearings"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+  # Case management load test
+  - name: "Case Management"
+    weight: 20
+    flow:
+      - post:
+          url: "{{ baseApiUrl }}/auth/login"
+          json:
+            email: "test.attorney@example.com"
+            password: "TestPassword123!"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+            - json: "$.user.id"
+              as: "userId"
+
+      # Create test client first
+      - post:
+          url: "{{ baseApiUrl }}/clients"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          json:
+            firstName: "Artillery{{ $randomInt(1000, 9999) }}"
+            lastName: "TestClient"
+            dateOfBirth: "1985-01-01"
+            phoneNumber: "555-{{ $randomInt(1000, 9999) }}"
+            email: "artillery.client.{{ $timestamp }}.{{ $randomInt(100, 999) }}@test.com"
+          capture:
+            - json: "$.id"
+              as: "clientId"
+          expect:
+            - statusCode: 201
+
+      # Create test case
+      - post:
+          url: "{{ baseApiUrl }}/cases"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          json:
+            caseNumber: "{{ testCasePrefix }}-{{ $timestamp }}-{{ $randomInt(100, 999) }}"
+            clientId: "{{ clientId }}"
+            charges: "Artillery Load Test Charge"
+            courtDivision: "Load Test Division"
+            status: "active"
+          capture:
+            - json: "$.id"
+              as: "caseId"
+          expect:
+            - statusCode: 201
+
+      # Get case details
+      - get:
+          url: "{{ baseApiUrl }}/cases/{{ caseId }}"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      # Update case
+      - put:
+          url: "{{ baseApiUrl }}/cases/{{ caseId }}"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          json:
+            notes: "Updated by Artillery load test at {{ $timestamp }}"
+            status: "pending"
+          expect:
+            - statusCode: 200
+
+  # Search and filtering load test
+  - name: "Search Operations"
+    weight: 15
+    flow:
+      - post:
+          url: "{{ baseApiUrl }}/auth/login"
+          json:
+            email: "test.attorney@example.com"
+            password: "TestPassword123!"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+
+      # Search cases
+      - get:
+          url: "{{ baseApiUrl }}/cases?search=CF"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      # Filter cases by status
+      - get:
+          url: "{{ baseApiUrl }}/cases?status=active"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      # Search clients
+      - get:
+          url: "{{ baseApiUrl }}/clients?search=John"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      # Complex search with multiple parameters
+      - get:
+          url: "{{ baseApiUrl }}/cases?status=active&sortBy=createdAt&sortOrder=desc&limit=20"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+  # File operations load test
+  - name: "File Operations"
+    weight: 10
+    flow:
+      - post:
+          url: "{{ baseApiUrl }}/auth/login"
+          json:
+            email: "test.attorney@example.com"
+            password: "TestPassword123!"
+          capture:
+            - json: "$.token"
+              as: "authToken"
+
+      # Get files list
+      - get:
+          url: "{{ baseApiUrl }}/files"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          expect:
+            - statusCode: 200
+
+      # Simulate file metadata creation
+      - post:
+          url: "{{ baseApiUrl }}/files/metadata"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+          json:
+            fileName: "artillery-test-{{ $timestamp }}.pdf"
+            fileType: "motion"
+            description: "Artillery load test document"
+            fileSize: 1024000
+          expect:
+            - statusCode: [200, 201]
+
+# Custom functions for generating test data
+functions:
+  randomCaseNumber: "ARTILLERY-{{ $timestamp }}-{{ $randomInt(100, 999) }}"
+  randomClientEmail: "artillery.{{ $timestamp }}.{{ $randomInt(100, 999) }}@test.com"
+  randomPhoneNumber: "555-{{ $randomInt(1000, 9999) }}"

@@ -1,0 +1,171 @@
+version: '3.8'
+
+services:
+  # Load testing with k6
+  k6:
+    image: grafana/k6:latest
+    volumes:
+      - ./k6-load-test.js:/scripts/k6-load-test.js
+      - ./results:/results
+    environment:
+      - BASE_URL=http://backend:3001
+    command: run --out json=/results/k6-results.json /scripts/k6-load-test.js
+    depends_on:
+      - backend
+      - postgres
+    networks:
+      - load-test-network
+
+  # Artillery load testing (alternative to k6)
+  artillery:
+    image: artilleryio/artillery:latest
+    volumes:
+      - ./artillery-load-test.yml:/scripts/artillery-load-test.yml
+      - ./test-data.csv:/scripts/test-data.csv
+      - ./results:/results
+    working_dir: /scripts
+    command: run --output /results/artillery-report.json artillery-load-test.yml
+    depends_on:
+      - backend
+      - postgres
+    networks:
+      - load-test-network
+
+  # Application services for load testing
+  backend:
+    build: ../../backend
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=test
+      - DATABASE_URL=postgresql://testuser:testpass@postgres:5432/secondchair_load_test
+      - JWT_SECRET=load-test-jwt-secret-key-12345
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - load-test-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+  ai-backend:
+    build: ../../ai-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=testing
+      - DATABASE_URL=postgresql://testuser:testpass@postgres:5432/secondchair_load_test
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-fake-key-for-testing}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - load-test-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=secondchair_load_test
+      - POSTGRES_USER=testuser
+      - POSTGRES_PASSWORD=testpass
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_load_data:/var/lib/postgresql/data
+      - ../../backend/migrations:/docker-entrypoint-initdb.d
+    networks:
+      - load-test-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser -d secondchair_load_test"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    networks:
+      - load-test-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 128M
+
+  # Monitoring and observability
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - load-test-network
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - load-test-network
+    depends_on:
+      - prometheus
+
+  # Load test results aggregator
+  load-test-reporter:
+    image: node:18-alpine
+    volumes:
+      - ./results:/results
+      - ./reporter:/app
+    working_dir: /app
+    command: sh -c "npm install && node generate-report.js"
+    depends_on:
+      - k6
+      - artillery
+    networks:
+      - load-test-network
+
+volumes:
+  postgres_load_data:
+  grafana_data:
+
+networks:
+  load-test-network:
+    driver: bridge
