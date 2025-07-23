@@ -1,7 +1,8 @@
 import pytest
+import requests
 from unittest.mock import Mock, patch, MagicMock
 from langchain.schema import Document
-from src.chains.qa_chain import QAChain, LegalAnalysisChain
+from src.chains.qa_chain import QAChain, LegalAnalysisChain, OllamaLLM
 
 class TestQAChain:
     """Test the QA chain functionality."""
@@ -9,62 +10,61 @@ class TestQAChain:
     @pytest.fixture
     def qa_chain(self, mock_ollama_response):
         """Create a QA chain instance for testing."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            return QAChain()
-    
-    @pytest.fixture
-    def qa_chain_openai(self, mock_openai):
-        """Create a QA chain instance with OpenAI for testing."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': 'test-key'}):
-            with patch('src.chains.qa_chain.ChatOpenAI') as mock_chat:
-                mock_instance = Mock()
-                mock_instance.invoke.return_value.content = 'OpenAI response'
-                mock_chat.return_value = mock_instance
-                return QAChain()
+        return QAChain()
     
     def test_qa_chain_initialization_ollama(self, mock_ollama_response):
         """Test QA chain initialization with Ollama."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            qa_chain = QAChain()
-            assert qa_chain.llm is not None
-            assert qa_chain.prompt_template is not None
-
-    def test_qa_chain_initialization_openai(self):
-        """Test QA chain initialization with OpenAI."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': 'test-key'}):
-            with patch('src.chains.qa_chain.ChatOpenAI') as mock_chat:
-                qa_chain = QAChain()
-                assert qa_chain.llm is not None
-                mock_chat.assert_called_once()
+        qa_chain = QAChain()
+        assert qa_chain.llm is not None
+        assert isinstance(qa_chain.llm, OllamaLLM)
+        assert qa_chain.prompt_template is not None
 
     def test_ollama_llm_creation(self, mock_ollama_response):
         """Test Ollama LLM wrapper creation."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            qa_chain = QAChain()
-            
-            # Test the Ollama LLM call
-            response = qa_chain.llm("Test prompt")
-            assert response == 'This is a mock response from the local LLM model.'
+        qa_chain = QAChain()
+        
+        # Test the Ollama LLM call
+        response = qa_chain.llm._call("Test prompt")
+        assert response == 'This is a mock response from the local LLM model.'
 
     def test_ollama_llm_error_handling(self):
         """Test Ollama LLM error handling."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            with patch('requests.post') as mock_post:
-                mock_post.return_value.status_code = 500
-                
-                qa_chain = QAChain()
-                response = qa_chain.llm("Test prompt")
-                assert "Error: Unable to generate response" in response
+        with patch('requests.post') as mock_post:
+            mock_post.return_value.status_code = 500
+            
+            qa_chain = QAChain()
+            response = qa_chain.llm._call("Test prompt")
+            assert "Error: Ollama returned status code 500" in response
 
-    def test_ollama_llm_network_error(self):
-        """Test Ollama LLM network error handling."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            with patch('requests.post') as mock_post:
-                mock_post.side_effect = Exception("Connection error")
-                
-                qa_chain = QAChain()
-                response = qa_chain.llm("Test prompt")
-                assert "Error: Connection error" in response
+    def test_ollama_llm_connection_error(self):
+        """Test Ollama LLM connection error handling."""
+        with patch('requests.post') as mock_post:
+            mock_post.side_effect = requests.exceptions.ConnectionError("Connection failed")
+            
+            qa_chain = QAChain()
+            response = qa_chain.llm._call("Test prompt")
+            assert "Error: Unable to connect to Ollama" in response
+
+    def test_ollama_llm_generic_error(self):
+        """Test Ollama LLM generic error handling."""
+        with patch('requests.post') as mock_post:
+            mock_post.side_effect = Exception("Generic error")
+            
+            qa_chain = QAChain()
+            response = qa_chain.llm._call("Test prompt")
+            assert "Error: Generic error" in response
+
+    def test_ollama_environment_config(self):
+        """Test Ollama configuration from environment variables."""
+        with patch.dict('os.environ', {
+            'OLLAMA_BASE_URL': 'http://custom:11434',
+            'OLLAMA_MODEL': 'llama2',
+            'OLLAMA_TEMPERATURE': '0.5'
+        }):
+            qa_chain = QAChain()
+            assert qa_chain.llm.base_url == 'http://custom:11434'
+            assert qa_chain.llm.model == 'llama2'
+            assert qa_chain.llm.temperature == 0.5
 
     def test_prompt_template_setup(self, qa_chain):
         """Test that prompt template is properly configured."""
@@ -127,20 +127,10 @@ class TestQAChain:
             assert 'answer' in result
             mock_case_info.assert_called_once_with("1")
 
-    def test_run_with_openai(self, qa_chain_openai):
-        """Test QA chain run with OpenAI."""
-        result = qa_chain_openai.run(
-            question="What are the elements of theft?",
-            context="Test context"
-        )
-        
-        assert 'answer' in result
-        assert result['answer'] == 'OpenAI response'
-
     def test_run_error_handling(self, qa_chain):
         """Test QA chain error handling."""
-        with patch.object(qa_chain, 'llm') as mock_llm:
-            mock_llm.side_effect = Exception("LLM error")
+        with patch.object(qa_chain.llm, '_call') as mock_call:
+            mock_call.side_effect = Exception("LLM error")
             
             result = qa_chain.run(
                 question="Test question",
@@ -194,8 +184,7 @@ class TestLegalAnalysisChain:
     @pytest.fixture
     def legal_chain(self, mock_ollama_response):
         """Create a legal analysis chain for testing."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            return LegalAnalysisChain()
+        return LegalAnalysisChain()
     
     def test_analyze_charges(self, legal_chain):
         """Test charge analysis functionality."""
@@ -294,41 +283,69 @@ class TestLegalAnalysisChain:
             with pytest.raises(Exception, match="Analysis failed"):
                 legal_chain.analyze_charges(["Test charge"], [])
 
+class TestOllamaLLM:
+    """Test the OllamaLLM class specifically."""
+    
+    def test_ollama_llm_properties(self):
+        """Test OllamaLLM properties and initialization."""
+        llm = OllamaLLM(
+            base_url="http://test:11434",
+            model="test-model",
+            temperature=0.7
+        )
+        
+        assert llm.base_url == "http://test:11434"
+        assert llm.model == "test-model"
+        assert llm.temperature == 0.7
+        assert llm._llm_type == "ollama"
+    
+    def test_ollama_llm_timeout(self):
+        """Test that Ollama requests have appropriate timeout."""
+        with patch('requests.post') as mock_post:
+            mock_response = Mock()
+            mock_response.status_code = 200
+            mock_response.json.return_value = {'response': 'Test'}
+            mock_post.return_value = mock_response
+            
+            llm = OllamaLLM()
+            llm._call("Test prompt")
+            
+            # Verify timeout is set
+            call_args = mock_post.call_args
+            assert call_args[1]['timeout'] == 60
+
 class TestPromptEngineering:
     """Test prompt engineering aspects."""
     
     def test_prompt_includes_legal_context(self, mock_ollama_response):
         """Test that prompts include appropriate legal context."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            qa_chain = QAChain()
-            
-            template = qa_chain.prompt_template.template
-            assert 'legal' in template.lower()
-            assert 'attorney' in template.lower() or 'defense' in template.lower()
-            assert 'criminal' in template.lower()
+        qa_chain = QAChain()
+        
+        template = qa_chain.prompt_template.template
+        assert 'legal' in template.lower()
+        assert 'attorney' in template.lower() or 'defense' in template.lower()
+        assert 'criminal' in template.lower()
 
     def test_prompt_includes_safety_instructions(self, mock_ollama_response):
         """Test that prompts include safety and accuracy instructions."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            qa_chain = QAChain()
-            
-            template = qa_chain.prompt_template.template
-            assert 'accurate' in template.lower() or 'accurately' in template.lower()
-            assert 'unsure' in template.lower()
-            assert 'limitation' in template.lower()
+        qa_chain = QAChain()
+        
+        template = qa_chain.prompt_template.template
+        assert 'accurate' in template.lower() or 'accurately' in template.lower()
+        assert 'unsure' in template.lower()
+        assert 'limitation' in template.lower()
 
     def test_prompt_structure_consistency(self, mock_ollama_response):
         """Test that prompt structure is consistent."""
-        with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            qa_chain = QAChain()
-            
-            # Test prompt formatting
-            formatted = qa_chain.prompt_template.format(
-                context="Test context",
-                question="Test question",
-                case_info="Test case info"
-            )
-            
-            assert "Test context" in formatted
-            assert "Test question" in formatted
-            assert "Test case info" in formatted
+        qa_chain = QAChain()
+        
+        # Test prompt formatting
+        formatted = qa_chain.prompt_template.format(
+            context="Test context",
+            question="Test question",
+            case_info="Test case info"
+        )
+        
+        assert "Test context" in formatted
+        assert "Test question" in formatted
+        assert "Test case info" in formatted

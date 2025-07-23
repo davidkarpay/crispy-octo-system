@@ -1,10 +1,51 @@
 from langchain.chains import RetrievalQA
 from langchain.prompts import PromptTemplate
-from langchain.llms import OpenAI
-from langchain.chat_models import ChatOpenAI
 from langchain.schema import Document
+from langchain.llms.base import LLM
+from typing import Optional, List, Any
 import os
 import requests
+
+class OllamaLLM(LLM):
+    """Custom LangChain LLM wrapper for Ollama"""
+    
+    base_url: str
+    model: str
+    temperature: float = 0.1
+    
+    def __init__(self, base_url: str = "http://localhost:11434", model: str = "mistral", temperature: float = 0.1):
+        super().__init__()
+        self.base_url = base_url
+        self.model = model
+        self.temperature = temperature
+    
+    @property
+    def _llm_type(self) -> str:
+        return "ollama"
+    
+    def _call(self, prompt: str, stop: Optional[List[str]] = None) -> str:
+        """Call Ollama API with the prompt"""
+        try:
+            response = requests.post(
+                f"{self.base_url}/api/generate",
+                json={
+                    "model": self.model,
+                    "prompt": prompt,
+                    "stream": False,
+                    "options": {
+                        "temperature": self.temperature
+                    }
+                },
+                timeout=60  # 60 second timeout for longer responses
+            )
+            if response.status_code == 200:
+                return response.json()['response']
+            else:
+                return f"Error: Ollama returned status code {response.status_code}"
+        except requests.exceptions.ConnectionError:
+            return "Error: Unable to connect to Ollama. Please ensure Ollama is running locally."
+        except Exception as e:
+            return f"Error: {str(e)}"
 
 class QAChain:
     def __init__(self):
@@ -12,43 +53,11 @@ class QAChain:
         self.setup_prompt()
     
     def setup_llm(self):
-        """Initialize the language model (OpenAI or Ollama)"""
-        if os.getenv('OPENAI_API_KEY'):
-            self.llm = ChatOpenAI(
-                model_name="gpt-4",
-                temperature=0.1
-            )
-        else:
-            # Use Ollama for local inference
-            self.llm = self._create_ollama_llm()
-    
-    def _create_ollama_llm(self):
-        """Create Ollama LLM wrapper"""
-        class OllamaLLM:
-            def __init__(self, base_url, model="mistral"):
-                self.base_url = base_url
-                self.model = model
-            
-            def __call__(self, prompt):
-                try:
-                    response = requests.post(
-                        f"{self.base_url}/api/generate",
-                        json={
-                            "model": self.model,
-                            "prompt": prompt,
-                            "stream": False
-                        }
-                    )
-                    if response.status_code == 200:
-                        return response.json()['response']
-                    else:
-                        return "Error: Unable to generate response"
-                except Exception as e:
-                    return f"Error: {str(e)}"
-        
-        return OllamaLLM(
+        """Initialize Ollama LLM"""
+        self.llm = OllamaLLM(
             base_url=os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434'),
-            model=os.getenv('DEFAULT_MODEL', 'mistral')
+            model=os.getenv('OLLAMA_MODEL', 'mistral'),
+            temperature=float(os.getenv('OLLAMA_TEMPERATURE', '0.1'))
         )
     
     def setup_prompt(self):
@@ -98,15 +107,8 @@ class QAChain:
                 case_info=case_info
             )
             
-            # Generate response
-            if hasattr(self.llm, '__call__'):
-                # Ollama
-                answer = self.llm(formatted_prompt)
-            else:
-                # OpenAI
-                messages = [{"role": "user", "content": formatted_prompt}]
-                response = self.llm.invoke(messages)
-                answer = response.content
+            # Generate response using Ollama
+            answer = self.llm._call(formatted_prompt)
             
             # Extract sources from relevant documents
             sources = []
