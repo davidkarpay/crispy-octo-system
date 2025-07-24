@@ -10,18 +10,32 @@
 
 ## Recommended Architecture with Cloudflare
 
-### Option 1: Hybrid Cloud + Self-Hosted (Recommended)
+### Option 1: Hybrid Cloud + Self-Hosted with Open WebUI (Recommended)
 
 ```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│  GitHub Pages   │     │   Cloudflare     │     │  Your Server    │
-│   (Frontend)    │────▶│   (CDN/Proxy)    │────▶│   (Backend)     │
-│                 │     │                  │     │                 │
-│ - React App     │     │ - SSL/TLS        │     │ - Node.js API   │
-│ - Static Assets │     │ - DDoS Protection│     │ - PostgreSQL    │
-│                 │     │ - Caching        │     │ - AI Backend    │
-└─────────────────┘     └──────────────────┘     │ - Ollama        │
-                                                  └─────────────────┘
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────────────────┐
+│  GitHub Pages   │     │   Cloudflare     │     │      Your Server           │
+│   (Frontend)    │────▶│   (CDN/Proxy)    │────▶│                             │
+│                 │     │                  │     │ ┌─────────────────────────┐ │
+│ - React App     │     │ - SSL/TLS        │     │ │     API Bridge          │ │
+│ - Static Assets │     │ - DDoS Protection│     │ │   (Node.js/Express)     │ │
+│ - Case Mgmt UI  │     │ - Caching        │     │ └─────────────────────────┘ │
+└─────────────────┘     └──────────────────┘     │             │               │
+                                                  │ ┌─────────────────────────┐ │
+                                                  │ │     Open WebUI          │ │
+                                                  │ │   (AI Interface)        │ │
+                                                  │ └─────────────────────────┘ │
+                                                  │             │               │
+                                                  │ ┌─────────────────────────┐ │
+                                                  │ │   Ollama + Mistral      │ │
+                                                  │ │   (Local LLM)           │ │
+                                                  │ └─────────────────────────┘ │
+                                                  │                             │
+                                                  │ ┌─────────────────────────┐ │
+                                                  │ │     PostgreSQL          │ │
+                                                  │ │   (Case Database)       │ │
+                                                  │ └─────────────────────────┘ │
+                                                  └─────────────────────────────┘
 ```
 
 **Setup:**

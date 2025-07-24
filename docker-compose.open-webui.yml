@@ -1,0 +1,138 @@
+version: '3.8'
+
+services:
+  # Ollama service for running local LLMs
+  ollama:
+    image: ollama/ollama:latest
+    container_name: second-chair-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    environment:
+      - OLLAMA_ORIGINS=*
+      - OLLAMA_HOST=0.0.0.0:11434
+    networks:
+      - second-chair-ai
+    command: serve
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Open WebUI for AI interface
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: second-chair-open-webui
+    ports:
+      - "3000:8080"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:-second-chair-secret-key-change-in-production}
+      - WEBUI_AUTH_TRUSTED_EMAIL_HEADER=X-User-Email
+      - ENABLE_SIGNUP=${ENABLE_SIGNUP:-false}
+      - DEFAULT_USER_ROLE=${DEFAULT_USER_ROLE:-user}
+      - WEBUI_NAME=Second Chair AI Assistant
+      - WEBUI_URL=http://localhost:3000
+      - ENABLE_RAG_HYBRID_SEARCH=true
+      - ENABLE_RAG_WEB_LOADER_SSL_VERIFICATION=false
+      - RAG_EMBEDDING_ENGINE=ollama
+      - RAG_EMBEDDING_MODEL=nomic-embed-text
+      - CHUNK_SIZE=1500
+      - CHUNK_OVERLAP=100
+      - PDF_EXTRACT_IMAGES=true
+      - ENABLE_IMAGE_GENERATION=false
+      - ENABLE_COMMUNITY_SHARING=false
+    volumes:
+      - open_webui_data:/app/backend/data
+      - ./data/documents:/app/backend/data/uploads/documents
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - second-chair-ai
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # API Bridge for GitHub Pages integration
+  api-bridge:
+    build: 
+      context: ./api-bridge
+      dockerfile: Dockerfile
+    container_name: second-chair-api-bridge
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - OPEN_WEBUI_URL=http://open-webui:8080
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000}
+      - JWT_SECRET=${JWT_SECRET:-your-jwt-secret-change-in-production}
+      - API_RATE_LIMIT=${API_RATE_LIMIT:-100}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./api-bridge/logs:/app/logs
+    depends_on:
+      open-webui:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - second-chair-ai
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis for session management and caching
+  redis:
+    image: redis:7-alpine
+    container_name: second-chair-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - second-chair-ai
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-second-chair-redis}
+
+  # Nginx reverse proxy (optional, for production)
+  nginx:
+    image: nginx:alpine
+    container_name: second-chair-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - open-webui
+      - api-bridge
+    restart: unless-stopped
+    networks:
+      - second-chair-ai
+    profiles:
+      - production
+
+volumes:
+  ollama_data:
+    driver: local
+  open_webui_data:
+    driver: local
+  redis_data:
+    driver: local
+  nginx_logs:
+    driver: local
+
+networks:
+  second-chair-ai:
+    driver: bridge
+    name: second-chair-ai-network
