@@ -6,11 +6,21 @@ const axios = require('axios');
 const multer = require('multer');
 const FormData = require('form-data');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { body, validationResult } = require('express-validator');
 require('dotenv').config();
 
 const logger = require('./utils/logger');
 const config = require('./config/config');
+const {
+  requireAttorney,
+  sanitizeSensitiveData,
+  addEthicsHeaders,
+  logEthicsCompliance,
+  addLegalDisclaimers,
+  attorneyRateLimit,
+  enforceDataRetention
+} = require('./middleware/legalEthicsCompliance');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -64,15 +74,23 @@ app.use(cors(corsOptions));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Request logging middleware
+// Request tracking middleware
 app.use((req, res, next) => {
+  req.id = crypto.randomUUID();
+  req.startTime = Date.now();
+  
   logger.info(`${req.method} ${req.path}`, {
+    requestId: req.id,
     ip: req.ip,
     userAgent: req.get('User-Agent'),
     origin: req.get('Origin')
   });
   next();
 });
+
+// Apply ethics compliance middleware globally
+app.use(addEthicsHeaders);
+app.use(logEthicsCompliance);
 
 // Multer configuration for file uploads
 const upload = multer({
@@ -134,9 +152,14 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Open WebUI chat completions proxy
+// Open WebUI chat completions proxy with full ethics compliance
 app.post('/api/chat/completions', 
   authenticateToken,
+  requireAttorney,              // Ensure only attorneys can access
+  attorneyRateLimit,            // Rate limit by attorney
+  sanitizeSensitiveData,        // Remove PII before processing
+  enforceDataRetention,         // Apply retention policies
+  addLegalDisclaimers,          // Add disclaimers to responses
   [
     body('messages').isArray().withMessage('Messages must be an array'),
     body('model').optional().isString().withMessage('Model must be a string'),
