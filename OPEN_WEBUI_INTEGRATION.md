@@ -1,15 +1,15 @@
-# Open WebUI Integration for Second Chair Case Management System
+# Open WebUI Integration for 2d Chair Case Management System
 
 ## Overview
 
-This document outlines the integration of [Open WebUI](https://github.com/open-webui/open-webui) as the AI interface layer for the Second Chair case management system. Open WebUI provides a clean, secure, and feature-rich interface for interacting with local LLMs like Mistral.
+This document outlines the integration of [Open WebUI](https://github.com/open-webui/open-webui) as the AI interface layer for the 2d Chair case management system. Open WebUI provides a clean, secure, and feature-rich interface for interacting with local LLMs like Mistral.
 
 ## Architecture
 
 ```
 ┌─────────────────────┐     ┌──────────────────┐     ┌─────────────────────┐
 │  GitHub Pages       │     │  Local Server    │     │  Open WebUI         │
-│  (Second Chair UI)  │────▶│  (Proxy/Bridge)  │────▶│  (AI Interface)     │
+│  (2d Chair UI)  │────▶│  (Proxy/Bridge)  │────▶│  (AI Interface)     │
 │                     │     │                  │     │                     │
 │ - React Frontend    │     │ - API Bridge     │     │ - Chat Interface    │
 │ - Static Assets     │     │ - CORS Handling  │     │ - File Uploads      │
@@ -196,7 +196,7 @@ app.post('/api/upload', async (req, res) => {
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'Second Chair API Bridge' });
+  res.json({ status: 'ok', service: '2d Chair API Bridge' });
 });
 
 app.listen(PORT, () => {
@@ -411,4 +411,4 @@ ollama list
 curl http://localhost:3001/health
 ```
 
-This integration provides a robust, privacy-focused AI interface that enhances the Second Chair system with modern chat capabilities while maintaining complete local control.
+This integration provides a robust, privacy-focused AI interface that enhances the 2d Chair system with modern chat capabilities while maintaining complete local control.

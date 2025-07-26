@@ -1,8 +1,8 @@
-# Second Chair - UX Demo & Testing Guide
+# 2d Chair - UX Demo & Testing Guide
 
 ## 🎯 Overview
 
-This guide provides a structured walkthrough to demonstrate and test the user experience of the Second Chair case management system from a public defender's perspective.
+This guide provides a structured walkthrough to demonstrate and test the user experience of the 2d Chair case management system from a public defender's perspective.
 
 ## 🚀 Quick Demo Setup
 
@@ -42,7 +42,7 @@ npm run dev
 1. **Navigate to Login Page**
    - Open http://localhost:3000
    - Should see professional legal-themed login screen
-   - Check for "Second Chair" branding
+   - Check for "2d Chair" branding
 
 2. **Test Invalid Login**
    - Email: `wrong@email.com`
@@ -297,7 +297,7 @@ npm run dev
 
 ### Demo Script
 1. **Introduction** (30 seconds)
-   - "This is Second Chair, a case management system for public defenders"
+   - "This is 2d Chair, a case management system for public defenders"
    - Show login screen
 
 2. **Authentication** (1 minute)
@@ -426,4 +426,4 @@ After completing the demo scenarios:
 - Gather feedback from test users
 - Create action items for development team
 
-Remember: The goal is to ensure Second Chair provides an intuitive, efficient experience for public defenders managing their caseloads!
+Remember: The goal is to ensure 2d Chair provides an intuitive, efficient experience for public defenders managing their caseloads!

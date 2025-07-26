@@ -1,4 +1,4 @@
-# Second Chair - Public Defender Case Management System
+# 2d Chair - Public Defender Case Management System
 
 A comprehensive, secure, and autonomous case management application designed specifically for public defenders. Built with modern technologies and designed to handle confidential legal data with full encryption and VPN compatibility.
 
@@ -20,10 +20,17 @@ A comprehensive, secure, and autonomous case management application designed spe
 
 - **Frontend**: React 18, Vite, Tailwind CSS, React Query, Zustand
 - **Backend**: Node.js, Express.js, PostgreSQL, JWT Auth, Sequelize ORM
-- **AI Backend**: Python, Flask, LangChain, ChromaDB, Sentence Transformers
+- **AI Backend**: Python, Flask, LangChain, ChromaDB, Sentence Transformers, Secure MCP Server
 - **Database**: PostgreSQL with full-text search
 - **Containerization**: Docker & Docker Compose
-- **Security**: E2E encryption, secure file storage, VPN-ready networking
+- **Security**: 
+  - JWT-based authentication with attorney bar number verification
+  - Case-based authorization with read/write/admin permissions
+  - Input validation and sanitization (SQL injection, XSS, path traversal protection)
+  - Rate limiting with tool-specific and global limits
+  - Attorney-client privilege protection with automated scanning
+  - Secure error handling preventing information disclosure
+  - E2E encryption, secure file storage, VPN-ready networking
 
 ## Quick Start
 
@@ -50,5 +57,28 @@ cd ai-backend && pip install -r requirements.txt && python src/app.py
 - [Frontend README](./frontend/README.md)
 - [Backend README](./backend/README.md)  
 - [AI Backend README](./ai-backend/README.md)
+- [Security Analysis](./ai-backend/SECURITY_ANALYSIS_MCP.md)
+- [Development Implementation Plan](./CRITICAL_FIXES_IMPLEMENTATION_PLAN.md)
 
-Built for Justice - Empowering Public Defenders
+## Recent Development Updates
+
+### Phase 2 Completed (2025-07-26)
+✅ **Document Processing Tools Implementation**
+- Complete PDF/DOCX/image processing with OCR
+- Audio transcription with Whisper and speaker identification  
+- Case analysis with constitutional violation detection
+- Enhanced RAG pipeline with legal-specific chunking
+
+✅ **Secure MCP (Model Context Protocol) Server**
+- JWT-based authentication and case-based authorization
+- Comprehensive security framework addressing all critical vulnerabilities
+- Attorney-client privilege protection with automated content scanning
+- Rate limiting and secure error handling
+- Input validation preventing injection attacks
+
+### Next Phase (In Progress)
+🔄 **Real-time Ethics Compliance Monitoring**
+⏳ **Template-based Motion Generation**
+⏳ **Legal Research API Integration**
+
+Built for Justice - Empowering Public Defenders with 2d Chair

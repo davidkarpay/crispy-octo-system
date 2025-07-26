@@ -1,4 +1,4 @@
-# Second Chair - Manual Testing Checklist
+# 2d Chair - Manual Testing Checklist
 
 ## 🔐 Authentication Testing
 

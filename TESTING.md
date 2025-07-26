@@ -2,7 +2,7 @@
 
 ## Overview
 
-Second Chair implements a comprehensive testing strategy covering all layers of the application to ensure reliability, security, and performance for legal case management. This document provides guidelines for writing, running, and maintaining tests across the entire system.
+2d Chair implements a comprehensive testing strategy covering all layers of the application to ensure reliability, security, and performance for legal case management. This document provides guidelines for writing, running, and maintaining tests across the entire system.
 
 ## Testing Philosophy
 
@@ -695,4 +695,4 @@ export const waitForElement = async (page, selector, timeout = 5000) => {
 };
 ```
 
-This comprehensive testing documentation ensures that the Second Chair application maintains the highest standards of quality, security, and performance required for legal case management systems.
+This comprehensive testing documentation ensures that the 2d Chair application maintains the highest standards of quality, security, and performance required for legal case management systems.

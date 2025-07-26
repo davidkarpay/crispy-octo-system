@@ -1,4 +1,4 @@
-# Legal Ethics and Security Considerations for Second Chair AI Integration
+# Legal Ethics and Security Considerations for 2d Chair AI Integration
 
 ## Critical Legal Ethics Concerns
 

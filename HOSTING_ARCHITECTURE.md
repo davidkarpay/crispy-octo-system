@@ -1,4 +1,4 @@
-# Hosting Architecture for Second Chair Case Management System
+# Hosting Architecture for 2d Chair Case Management System
 
 ## ⚠️ Important: GitHub Pages Limitations
 

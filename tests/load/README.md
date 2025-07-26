@@ -1,6 +1,6 @@
 # Load Testing Configuration
 
-This directory contains comprehensive load testing configurations for the Second Chair case management system, designed to ensure the application can handle production-level traffic and maintain performance under various load conditions.
+This directory contains comprehensive load testing configurations for the 2d Chair case management system, designed to ensure the application can handle production-level traffic and maintain performance under various load conditions.
 
 ## Overview
 
@@ -295,4 +295,4 @@ Load tests should be integrated into the CI/CD pipeline:
 - Test authorization boundaries
 - Monitor for security vulnerabilities
 
-This load testing configuration ensures the Second Chair application can handle real-world usage patterns while maintaining the performance and reliability required for legal case management.
+This load testing configuration ensures the 2d Chair application can handle real-world usage patterns while maintaining the performance and reliability required for legal case management.
