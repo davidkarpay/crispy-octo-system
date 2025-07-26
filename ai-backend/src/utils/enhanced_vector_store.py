@@ -9,10 +9,11 @@ import logging
 
 # Core dependencies
 import chromadb
-from langchain.vectorstores import Chroma
-from langchain.embeddings import SentenceTransformerEmbeddings
-from langchain.schema import Document
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores import Chroma
+from langchain_community.embeddings import SentenceTransformerEmbeddings
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores.utils import filter_complex_metadata
 
 # Legal-specific processing
 try:
@@ -40,7 +41,7 @@ class LegalDocumentChunker:
             'heading': r'^[A-Z\s]{3,}$',
             'paragraph': r'^\d+\.\s+',
             'subparagraph': r'^\([a-zA-Z0-9]+\)\s+',
-            'quotation': r'"[^"]+"|'[^']+'
+            'quotation': r'"[^"]+"|\'[^\']+\''
         }
         
         # Initialize base text splitter
@@ -295,11 +296,31 @@ class LegalRAGPipeline:
             # Chunk document using legal-aware chunking
             chunks = self.document_chunker.chunk_by_legal_sections(text, enhanced_metadata)
             
+            # Filter complex metadata from chunks to prevent ChromaDB issues
+            filtered_chunks = []
+            for chunk in chunks:
+                # Clean metadata to only include simple types
+                clean_metadata = {}
+                for key, value in chunk.metadata.items():
+                    if isinstance(value, (str, int, float, bool)) or value is None:
+                        clean_metadata[key] = value
+                    elif isinstance(value, (list, dict)):
+                        # Convert complex types to strings
+                        clean_metadata[key] = str(value)
+                    else:
+                        clean_metadata[key] = str(value)
+                
+                filtered_chunk = Document(
+                    page_content=chunk.page_content,
+                    metadata=clean_metadata
+                )
+                filtered_chunks.append(filtered_chunk)
+            
             # Store chunks in appropriate collection
             vectorstore = self.vectorstores[collection_name]
             chunk_ids = []
             
-            for i, chunk in enumerate(chunks):
+            for i, chunk in enumerate(filtered_chunks):
                 chunk_id = f"{metadata.get('case_id', 'unknown')}_{doc_type}_{i}"
                 chunk.metadata['chunk_id'] = chunk_id
                 

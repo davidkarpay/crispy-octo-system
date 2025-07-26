@@ -1,0 +1,51 @@
+{
+  "batches_processed": 0,
+  "documents_ingested": 81,
+  "categories_completed": 8,
+  "errors": [],
+  "processing_log": [
+    {
+      "category": "Probation Violation Rehearing Bond",
+      "documents_found": 7,
+      "timestamp": "2025-07-26T01:40:11.839994"
+    },
+    {
+      "category": "Pretrial Detention",
+      "documents_found": 1,
+      "timestamp": "2025-07-26T01:40:13.522190"
+    },
+    {
+      "category": "Odor",
+      "documents_found": 6,
+      "timestamp": "2025-07-26T01:40:41.416441"
+    },
+    {
+      "category": "Civil Asset Forfeiture",
+      "documents_found": 2,
+      "timestamp": "2025-07-26T01:40:47.134005"
+    },
+    {
+      "category": "Entrapment",
+      "documents_found": 10,
+      "timestamp": "2025-07-26T01:40:55.493272"
+    },
+    {
+      "category": "Bond",
+      "documents_found": 9,
+      "timestamp": "2025-07-26T01:40:57.536324"
+    },
+    {
+      "category": "Assault",
+      "documents_found": 5,
+      "timestamp": "2025-07-26T01:41:49.703107"
+    },
+    {
+      "category": "Teacher",
+      "documents_found": 41,
+      "timestamp": "2025-07-26T01:42:25.853872"
+    }
+  ],
+  "start_time": "2025-07-26T01:39:59.954855",
+  "dry_run": false,
+  "end_time": "2025-07-26T01:42:25.853874"
+}

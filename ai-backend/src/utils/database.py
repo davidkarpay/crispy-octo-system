@@ -1,5 +1,6 @@
 import os
-from sqlalchemy import create_engine, sessionmaker
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.pool import StaticPool
 from contextlib import contextmanager
@@ -9,8 +10,8 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Database URL from environment
-DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql://localhost:5432/second_chair')
+# Database URL from environment (fallback to SQLite for research processing)
+DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///./data/research_processing.db')
 
 # Create SQLAlchemy engine
 engine = create_engine(
