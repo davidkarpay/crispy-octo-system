@@ -6,7 +6,7 @@ import {
   UserGroupIcon, 
   CalendarIcon,
   MagnifyingGlassIcon,
-  ChecklistIcon,
+  ListBulletIcon,
   CogIcon,
   BellIcon,
   Bars3Icon,
@@ -19,7 +19,7 @@ const navigation = [
   { name: 'Clients', href: '/clients', icon: UserGroupIcon },
   { name: 'Hearings', href: '/hearings', icon: CalendarIcon },
   { name: 'Research', href: '/research', icon: MagnifyingGlassIcon },
-  { name: 'Tasks', href: '/tasks', icon: ChecklistIcon },
+  { name: 'Tasks', href: '/tasks', icon: ListBulletIcon },
   { name: 'Settings', href: '/settings', icon: CogIcon },
 ]
 

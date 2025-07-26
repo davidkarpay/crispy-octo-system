@@ -61,8 +61,19 @@ router.post('/', [
 });
 
 // Update client
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', [
+  body('firstName').optional().notEmpty().trim(),
+  body('lastName').optional().notEmpty().trim(),
+  body('dateOfBirth').optional().isISO8601(),
+  body('phoneNumber').optional().isMobilePhone(),
+  body('email').optional().isEmail()
+], async (req, res, next) => {
   try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
     const [updated] = await Client.update(req.body, {
       where: { id: req.params.id, userId: req.user.id },
       returning: true

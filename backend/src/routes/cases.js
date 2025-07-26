@@ -12,7 +12,7 @@ router.get('/', async (req, res, next) => {
         { model: Client, as: 'client' },
         { model: Hearing, as: 'hearings' }
       ],
-      order: [['updatedAt', 'DESC']]
+      order: [['updated_at', 'DESC']]
     });
     res.json(cases);
   } catch (error) {

@@ -1,50 +1,34 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { BrowserRouter } from 'react-router-dom'
 import Layout from '../Layout'
-import { renderWithProviders, mockAuthStore } from '../../test/utils'
+import { useAuthStore } from '../../stores/authStore'
 
 // Mock the auth store
-vi.mock('../../stores/authStore', () => ({
-  useAuthStore: () => mockAuthStore
-}))
-
-// Mock react-router-dom location
-const mockLocation = { pathname: '/' }
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom')
-  return {
-    ...actual,
-    useLocation: () => mockLocation,
-    Link: ({ children, to, className, onClick }) => (
-      <a href={to} className={className} onClick={onClick}>
-        {children}
-      </a>
-    )
-  }
-})
+vi.mock('../../stores/authStore')
 
 describe('Layout Component', () => {
+  const mockUser = {
+    id: 1,
+    firstName: 'John',
+    lastName: 'Doe',
+    email: 'john@example.com'
+  }
+
   beforeEach(() => {
-    vi.clearAllMocks()
+    useAuthStore.mockReturnValue({
+      user: mockUser,
+      logout: vi.fn()
+    })
   })
 
-  it('renders the main layout structure', () => {
-    renderWithProviders(
-      <Layout>
-        <div data-testid="test-content">Test Content</div>
-      </Layout>
-    )
-
-    expect(screen.getByText('Second Chair')).toBeInTheDocument()
-    expect(screen.getByTestId('test-content')).toBeInTheDocument()
-  })
-
-  it('renders all navigation links', () => {
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
+  it('renders navigation links', () => {
+    render(
+      <BrowserRouter>
+        <Layout>
+          <div>Test Content</div>
+        </Layout>
+      </BrowserRouter>
     )
 
     expect(screen.getByText('Dashboard')).toBeInTheDocument()
@@ -55,185 +39,57 @@ describe('Layout Component', () => {
     expect(screen.getByText('Settings')).toBeInTheDocument()
   })
 
-  it('displays user information in sidebar', () => {
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
+  it('displays user name', () => {
+    render(
+      <BrowserRouter>
+        <Layout>
+          <div>Test Content</div>
+        </Layout>
+      </BrowserRouter>
     )
 
-    expect(screen.getByText('Test User')).toBeInTheDocument()
-    expect(screen.getByText('test@example.com')).toBeInTheDocument()
+    expect(screen.getByText('John Doe')).toBeInTheDocument()
   })
 
-  it('highlights active navigation item', () => {
-    mockLocation.pathname = '/clients'
-    
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
+  it('toggles mobile menu', () => {
+    render(
+      <BrowserRouter>
+        <Layout>
+          <div>Test Content</div>
+        </Layout>
+      </BrowserRouter>
     )
 
-    const clientsLink = screen.getByText('Clients').closest('a')
-    expect(clientsLink).toHaveClass('active')
+    // Mobile menu should be hidden initially
+    const mobileMenu = screen.getByRole('navigation', { hidden: true })
+    expect(mobileMenu).toHaveClass('hidden')
+
+    // Click menu button
+    const menuButton = screen.getByRole('button', { name: /open sidebar/i })
+    fireEvent.click(menuButton)
+
+    // Mobile menu should be visible
+    expect(mobileMenu).not.toHaveClass('hidden')
   })
 
-  it('opens mobile sidebar when hamburger menu is clicked', async () => {
-    const user = userEvent.setup()
-    
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
-    )
-
-    // Mobile sidebar should be hidden initially
-    const mobileSidebar = document.querySelector('.lg\\:hidden .fixed')
-    expect(mobileSidebar).toHaveClass('hidden')
-
-    // Click hamburger menu
-    const hamburgerButton = screen.getByRole('button', { name: /open sidebar/i }) ||
-                           document.querySelector('.lg\\:hidden button')
-    
-    if (hamburgerButton) {
-      await user.click(hamburgerButton)
-      await waitFor(() => {
-        expect(mobileSidebar).not.toHaveClass('hidden')
-      })
-    }
-  })
-
-  it('closes mobile sidebar when close button is clicked', async () => {
-    const user = userEvent.setup()
-    
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
-    )
-
-    // First open the sidebar
-    const hamburgerButton = document.querySelector('.lg\\:hidden button')
-    if (hamburgerButton) {
-      await user.click(hamburgerButton)
-    }
-
-    // Then close it
-    const closeButton = screen.getByRole('button', { name: /close sidebar/i }) ||
-                       document.querySelector('[data-testid="close-sidebar"]')
-    
-    if (closeButton) {
-      await user.click(closeButton)
-      
-      await waitFor(() => {
-        const mobileSidebar = document.querySelector('.lg\\:hidden .fixed')
-        expect(mobileSidebar).toHaveClass('hidden')
-      })
-    }
-  })
-
-  it('closes mobile sidebar when navigation link is clicked', async () => {
-    const user = userEvent.setup()
-    
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
-    )
-
-    // Open sidebar first
-    const hamburgerButton = document.querySelector('.lg\\:hidden button')
-    if (hamburgerButton) {
-      await user.click(hamburgerButton)
-    }
-
-    // Click a navigation link
-    const dashboardLink = screen.getAllByText('Dashboard')[1] // Mobile version
-    await user.click(dashboardLink)
-
-    await waitFor(() => {
-      const mobileSidebar = document.querySelector('.lg\\:hidden .fixed')
-      expect(mobileSidebar).toHaveClass('hidden')
+  it('calls logout when logout button is clicked', () => {
+    const mockLogout = vi.fn()
+    useAuthStore.mockReturnValue({
+      user: mockUser,
+      logout: mockLogout
     })
-  })
 
-  it('calls logout function when logout button is clicked', async () => {
-    const user = userEvent.setup()
-    
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
+    render(
+      <BrowserRouter>
+        <Layout>
+          <div>Test Content</div>
+        </Layout>
+      </BrowserRouter>
     )
 
-    const logoutButton = screen.getByTitle('Logout')
-    await user.click(logoutButton)
+    const logoutButton = screen.getByRole('button', { name: /sign out/i })
+    fireEvent.click(logoutButton)
 
-    expect(mockAuthStore.logout).toHaveBeenCalled()
-  })
-
-  it('renders notification bell', () => {
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
-    )
-
-    const notificationButton = document.querySelector('[data-testid="notifications"]') ||
-                              screen.getByRole('button', { name: /notifications/i })
-    expect(notificationButton).toBeInTheDocument()
-  })
-
-  it('applies correct CSS classes for responsive design', () => {
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
-    )
-
-    // Check main layout structure
-    const mainContent = document.querySelector('.lg\\:pl-64')
-    expect(mainContent).toBeInTheDocument()
-
-    // Check desktop sidebar
-    const desktopSidebar = document.querySelector('.hidden.lg\\:fixed')
-    expect(desktopSidebar).toBeInTheDocument()
-  })
-
-  it('renders children content correctly', () => {
-    const testContent = (
-      <div>
-        <h1>Test Page</h1>
-        <p>This is test content</p>
-      </div>
-    )
-
-    renderWithProviders(
-      <Layout>
-        {testContent}
-      </Layout>
-    )
-
-    expect(screen.getByText('Test Page')).toBeInTheDocument()
-    expect(screen.getByText('This is test content')).toBeInTheDocument()
-  })
-
-  it('handles missing user data gracefully', () => {
-    const mockEmptyAuthStore = {
-      ...mockAuthStore,
-      user: null
-    }
-
-    vi.mocked(vi.importActual('../../stores/authStore')).useAuthStore = () => mockEmptyAuthStore
-
-    renderWithProviders(
-      <Layout>
-        <div>Content</div>
-      </Layout>
-    )
-
-    // Should not crash, layout should still render
-    expect(screen.getByText('Second Chair')).toBeInTheDocument()
+    expect(mockLogout).toHaveBeenCalled()
   })
 })

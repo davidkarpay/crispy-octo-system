@@ -13,9 +13,11 @@ export const useAuthStore = create(
       login: async (email, password) => {
         set({ isLoading: true })
         try {
+          console.log('Attempting login with email:', email)
           const response = await api.post('/auth/login', { email, password })
           const { user, token } = response.data
           
+          console.log('Login successful, user:', user)
           set({
             user,
             token,
@@ -28,10 +30,11 @@ export const useAuthStore = create(
           
           return { success: true }
         } catch (error) {
+          console.error('Login error:', error.response?.data || error.message)
           set({ isLoading: false })
           return {
             success: false,
-            error: error.response?.data?.error || 'Login failed'
+            error: error.response?.data?.message || error.response?.data?.error || 'Login failed'
           }
         }
       },
@@ -39,6 +42,7 @@ export const useAuthStore = create(
       register: async (userData) => {
         set({ isLoading: true })
         try {
+          console.log('Registering user with data:', userData)
           const response = await api.post('/auth/register', userData)
           const { user, token } = response.data
           
@@ -53,10 +57,11 @@ export const useAuthStore = create(
           
           return { success: true }
         } catch (error) {
+          console.error('Registration error:', error.response?.data || error.message)
           set({ isLoading: false })
           return {
             success: false,
-            error: error.response?.data?.error || 'Registration failed'
+            error: error.response?.data?.message || error.response?.data?.error || 'Registration failed'
           }
         }
       },

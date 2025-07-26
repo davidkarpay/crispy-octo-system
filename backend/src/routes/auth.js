@@ -163,6 +163,16 @@ router.post('/change-password', [
   }
 });
 
+// Test protected route (for integration tests)
+router.get('/test', authenticateToken, async (req, res) => {
+  res.json({
+    message: 'Authentication successful',
+    userId: req.user.id,
+    email: req.user.email,
+    timestamp: new Date().toISOString()
+  });
+});
+
 // Logout (client-side token removal)
 router.post('/logout', authenticateToken, (req, res) => {
   res.json({ message: 'Logged out successfully' });

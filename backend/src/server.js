@@ -13,6 +13,7 @@ const hearingRoutes = require('./routes/hearings');
 const alertRoutes = require('./routes/alerts');
 const chatRoutes = require('./routes/chat');
 const fileRoutes = require('./routes/files');
+const taskRoutes = require('./routes/tasks');
 
 const { errorHandler } = require('./middleware/errorHandler');
 const { authenticateToken } = require('./middleware/auth');
@@ -62,6 +63,7 @@ app.use('/api/hearings', hearingRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/files', fileRoutes);
+app.use('/api/tasks', taskRoutes);
 
 // Error handling
 app.use(errorHandler);

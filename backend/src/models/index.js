@@ -1,22 +1,12 @@
 const { Sequelize, DataTypes } = require('sequelize');
-require('dotenv').config();
+const config = require('../config/database');
 
 // Initialize Sequelize
-const sequelize = new Sequelize(process.env.DATABASE_URL, {
-  dialect: 'postgres',
-  logging: process.env.NODE_ENV === 'development' ? console.log : false,
-  define: {
-    underscored: true,
-    timestamps: true,
-    createdAt: 'created_at',
-    updatedAt: 'updated_at'
-  },
-  pool: {
-    max: 10,
-    min: 0,
-    acquire: 30000,
-    idle: 10000
-  }
+const sequelize = new Sequelize(config.url, {
+  dialect: config.dialect,
+  logging: config.logging,
+  define: config.define,
+  pool: config.pool
 });
 
 // Define models
@@ -54,7 +44,9 @@ const User = sequelize.define('User', {
     field: 'last_login_at'
   }
 }, {
-  tableName: 'users'
+  tableName: 'users',
+  timestamps: true,
+  underscored: true
 });
 
 const Client = sequelize.define('Client', {
@@ -129,7 +121,9 @@ const Client = sequelize.define('Client', {
     type: DataTypes.TEXT
   }
 }, {
-  tableName: 'clients'
+  tableName: 'clients',
+  timestamps: true,
+  underscored: true
 });
 
 const Case = sequelize.define('Case', {
@@ -193,7 +187,9 @@ const Case = sequelize.define('Case', {
     type: DataTypes.JSONB
   }
 }, {
-  tableName: 'cases'
+  tableName: 'cases',
+  timestamps: true,
+  underscored: true
 });
 
 const Hearing = sequelize.define('Hearing', {
@@ -234,7 +230,9 @@ const Hearing = sequelize.define('Hearing', {
     defaultValue: false
   }
 }, {
-  tableName: 'hearings'
+  tableName: 'hearings',
+  timestamps: true,
+  underscored: true
 });
 
 const CaseFile = sequelize.define('CaseFile', {
@@ -278,7 +276,9 @@ const CaseFile = sequelize.define('CaseFile', {
     type: DataTypes.JSONB
   }
 }, {
-  tableName: 'case_files'
+  tableName: 'case_files',
+  timestamps: true,
+  underscored: true
 });
 
 const ChatThread = sequelize.define('ChatThread', {
@@ -296,7 +296,9 @@ const ChatThread = sequelize.define('ChatThread', {
     type: DataTypes.TEXT
   }
 }, {
-  tableName: 'chat_threads'
+  tableName: 'chat_threads',
+  timestamps: true,
+  underscored: true
 });
 
 const ChatMessage = sequelize.define('ChatMessage', {
@@ -372,7 +374,9 @@ const Task = sequelize.define('Task', {
     field: 'completed_at'
   }
 }, {
-  tableName: 'tasks'
+  tableName: 'tasks',
+  timestamps: true,
+  underscored: true
 });
 
 const Alert = sequelize.define('Alert', {
@@ -427,7 +431,9 @@ const Alert = sequelize.define('Alert', {
     type: DataTypes.JSONB
   }
 }, {
-  tableName: 'alerts'
+  tableName: 'alerts',
+  timestamps: true,
+  underscored: true
 });
 
 // Define associations

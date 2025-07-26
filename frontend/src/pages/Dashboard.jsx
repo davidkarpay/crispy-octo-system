@@ -66,7 +66,7 @@ export default function Dashboard() {
   ]
 
   const recentCases = cases
-    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
     .slice(0, 5)
 
   const urgentTasks = [
@@ -150,7 +150,7 @@ export default function Dashboard() {
                         {case_.charges?.[0] || 'No charges'}
                       </p>
                       <p className="text-xs text-gray-500">
-                        Updated {new Date(case_.updatedAt).toLocaleDateString()}
+                        Updated {new Date(case_.updated_at).toLocaleDateString()}
                       </p>
                     </div>
                   </div>

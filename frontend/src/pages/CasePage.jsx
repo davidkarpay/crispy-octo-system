@@ -8,7 +8,7 @@ import {
   ClockIcon,
   FolderIcon,
   MagnifyingGlassIcon,
-  ChecklistIcon
+  ListBulletIcon
 } from '@heroicons/react/24/outline'
 import { caseService } from '../services/api'
 import CaseOverview from '../components/case/CaseOverview'
@@ -20,7 +20,7 @@ import CaseTimeline from '../components/case/CaseTimeline'
 
 const tabs = [
   { name: 'Overview', icon: DocumentTextIcon, component: CaseOverview },
-  { name: 'Tasks', icon: ChecklistIcon, component: CaseTasks },
+  { name: 'Tasks', icon: ListBulletIcon, component: CaseTasks },
   { name: 'Chat', icon: ChatBubbleLeftIcon, component: CaseChat },
   { name: 'Files', icon: FolderIcon, component: CaseFiles },
   { name: 'Research', icon: MagnifyingGlassIcon, component: CaseResearch },

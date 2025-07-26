@@ -15,6 +15,7 @@ const queryClient = new QueryClient({
   },
 })
 
+console.log('main.jsx executing')
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>

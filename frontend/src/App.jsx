@@ -11,7 +11,9 @@ import TasksPage from './pages/TasksPage'
 import SettingsPage from './pages/SettingsPage'
 
 function App() {
+  console.log('App component rendering')
   const { isAuthenticated } = useAuthStore()
+  console.log('isAuthenticated:', isAuthenticated)
 
   if (!isAuthenticated) {
     return (

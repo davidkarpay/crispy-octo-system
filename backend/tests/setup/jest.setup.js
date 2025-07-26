@@ -20,7 +20,7 @@ jest.mock('fs', () => ({
 
 // Mock file upload middleware
 jest.mock('multer', () => {
-  return () => ({
+  const mockMulter = () => ({
     single: () => (req, res, next) => {
       req.file = {
         originalname: 'test-file.pdf',
@@ -31,6 +31,10 @@ jest.mock('multer', () => {
       next();
     }
   });
+  
+  mockMulter.diskStorage = jest.fn(() => ({}));
+  
+  return mockMulter;
 });
 
 // Console suppression for cleaner test output

@@ -47,9 +47,9 @@ describe('Cases Routes', () => {
       expect(response.body[0]).toHaveProperty('client');
       expect(response.body[0]).toHaveProperty('hearings');
       
-      // Should be ordered by updatedAt DESC
-      expect(new Date(response.body[0].updatedAt).getTime())
-        .toBeGreaterThanOrEqual(new Date(response.body[1].updatedAt).getTime());
+      // Should be ordered by updated_at DESC
+      expect(new Date(response.body[0].updated_at).getTime())
+        .toBeGreaterThanOrEqual(new Date(response.body[1].updated_at).getTime());
     });
 
     test('should return empty array when user has no cases', async () => {

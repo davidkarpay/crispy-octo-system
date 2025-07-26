@@ -15,15 +15,18 @@ export default function LoginPage() {
   } = useForm()
 
   const onSubmit = async (data) => {
+    console.log('Form submitted with data:', data, 'isRegistering:', isRegistering)
     try {
       const result = isRegistering 
         ? await registerUser(data)
         : await login(data.email, data.password)
       
+      console.log('Auth result:', result)
       if (!result.success) {
         toast.error(result.error)
       }
     } catch (error) {
+      console.error('Form submission error:', error)
       toast.error('An unexpected error occurred')
     }
   }
@@ -48,7 +51,7 @@ export default function LoginPage() {
           </p>
         </div>
         
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit, (errors) => console.log('Form validation errors:', errors))}>
           <div className="space-y-4">
             {isRegistering && (
               <>
