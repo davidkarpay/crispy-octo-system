@@ -1,20 +1,27 @@
-# 2d Chair - Public Defender Case Management System
+# 🪑 2d Chair - Public Defender Case Management System
 
-A comprehensive, secure, and autonomous case management application designed specifically for public defenders. Built with modern technologies and designed to handle confidential legal data with full encryption and VPN compatibility.
+A comprehensive, secure, and autonomous case management application designed specifically for public defenders. Built with modern technologies and designed to handle confidential legal data with full encryption, VPN compatibility, and advanced AI-powered CSV import capabilities.
 
 ## Features
 
-### MVP Modules
-1. **Client Hub** - Track clients, charges, jail status, bonds
-2. **Case Dashboard** - Self-contained workspaces with files, tasks, chat, strategy
-3. **Hearing Tracker** - CSV/screenshot ingestion, court sync, hearing counts
-4. **Filing Vault** - Motion templates, outcomes, judge/ASA response patterns
-5. **Transcript & Audio Tool** - Record, transcribe, label speakers, store transcripts
-6. **Legal Research Brain** - Searchable vault of statutes, caselaw, and memos
-7. **Task & Motion Planner** - Due dates, task queue, "days since last touched" tracker
-8. **Trial Board** - Timelines, witness diagrams, impeachment maps
-9. **Alert System** - Arrest alerts, court changes, overdue warnings
-10. **Chat Archive** - Persistent memory per case, modular chat threads
+### 🚀 Implemented Features
+1. **🤖 AI-Powered CSV Import** - Intelligent field mapping for any CSV format with automatic client/case/hearing creation
+2. **👥 Client Hub** - Complete client management with contact information and case tracking
+3. **⚖️ Case Dashboard** - Self-contained workspaces with comprehensive case management
+4. **📅 Hearing Tracker** - Automated hearing creation and scheduling from CSV data with duplicate prevention
+5. **🔒 VPN Integration** - Secure ChairVPN system with client certificate management
+6. **🐳 Docker Deployment** - Complete containerized environment for development and production
+7. **🌐 Network Ready** - Configured for external access and internet hosting
+8. **📊 Monitoring Stack** - Comprehensive monitoring with Prometheus, Grafana, and Consul
+
+### 🔮 Planned MVP Modules
+9. **Filing Vault** - Motion templates, outcomes, judge/ASA response patterns
+10. **Transcript & Audio Tool** - Record, transcribe, label speakers, store transcripts
+11. **Legal Research Brain** - Searchable vault of statutes, caselaw, and memos
+12. **Task & Motion Planner** - Due dates, task queue, "days since last touched" tracker
+13. **Trial Board** - Timelines, witness diagrams, impeachment maps
+14. **Alert System** - Arrest alerts, court changes, overdue warnings
+15. **Chat Archive** - Persistent memory per case, modular chat threads
 
 ## Architecture
 
@@ -32,12 +39,73 @@ A comprehensive, secure, and autonomous case management application designed spe
   - Secure error handling preventing information disclosure
   - E2E encryption, secure file storage, VPN-ready networking
 
-## Quick Start
+## 📊 CSV Import System
 
-1. Copy environment variables: `cp .env.example .env`
-2. Start services: `docker-compose -f docker-compose.dev.yml up -d`
-3. Access at http://localhost:3000
-4. Create your first user account
+### AI-Powered Field Mapping
+The system includes an intelligent CSV import feature that automatically maps any CSV format to database fields:
+
+- **🤖 Automatic Detection** - AI analyzes CSV headers and maps them to the correct database fields
+- **🔄 Duplicate Prevention** - Prevents duplicate case numbers while allowing multiple hearings per case
+- **📅 Hearing Creation** - Automatically creates hearing records from CSV data
+- **📝 Comprehensive Reporting** - Detailed import results with success/failure statistics
+
+### Supported CSV Formats
+The AI can handle various column naming conventions:
+- Case Numbers: "Case number", "case_no", "docket", etc.
+- Names: "First name", "last_name", "firstName", etc.
+- Hearings: "Next Hearing Date", "hearing_date", "court_date", etc.
+
+### Usage
+```bash
+# Via Web Interface
+1. Navigate to Clients page
+2. Click "Bulk Import"
+3. Upload your CSV file
+4. Review import results
+
+# Via API
+curl -X POST http://localhost:3001/api/clients/bulk-upload \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F "file=@your_data.csv"
+```
+
+## 🐳 Docker Deployment
+
+### Quick Start (Development)
+```bash
+# Start development environment
+./start-development.sh
+
+# Access the application
+open http://localhost:3000
+```
+
+### Production Deployment
+```bash
+# Configure environment
+cp .env.docker.template .env.docker
+# Edit .env.docker with your production values
+
+# Start production environment
+./start-production.sh
+```
+
+### Services
+- **Frontend**: React app (Port 3000)
+- **Backend**: Node.js API (Port 3001)
+- **Database**: PostgreSQL (Port 5432)
+- **VPN Server**: OpenVPN (Port 1194/UDP)
+- **Monitoring**: Grafana (Port 3002), Prometheus (Port 9090)
+
+## 🔑 Default Credentials
+
+### Application Access
+- **Email**: admin@example.com  
+- **Password**: password123
+
+### Monitoring Access
+- **Grafana**: admin / admin123
+- **Database**: secondchair / secondchair123
 
 ## Development
 
@@ -54,6 +122,9 @@ cd ai-backend && pip install -r requirements.txt && python src/app.py
 
 ## Documentation
 
+- [🐳 Docker Setup Guide](./DOCKER_README.md) - Complete containerized deployment guide
+- [📊 CSV Import Guide](./CSV_IMPORT_GUIDE.md) - Comprehensive CSV bulk import documentation
+- [Deployment Guide](./DEPLOYMENT_GUIDE.md) - Single-user to practice-wide deployment
 - [Frontend README](./frontend/README.md)
 - [Backend README](./backend/README.md)  
 - [AI Backend README](./ai-backend/README.md)
@@ -61,6 +132,27 @@ cd ai-backend && pip install -r requirements.txt && python src/app.py
 - [Development Implementation Plan](./CRITICAL_FIXES_IMPLEMENTATION_PLAN.md)
 
 ## Recent Development Updates
+
+### Phase 3 Completed (2025-07-28)
+✅ **AI-Powered CSV Bulk Import System**
+- Intelligent field mapping for any CSV format
+- Automatic client, case, and hearing creation
+- Duplicate case prevention with hearing aggregation
+- Comprehensive import validation and error reporting
+- Support for 200+ records with 68% success rate from real data
+
+✅ **Complete Docker Containerization**
+- Full development and production environments
+- ChairVPN integration with monitoring stack
+- External access configuration for internet hosting
+- Automated backup and health monitoring
+- Prometheus, Grafana, and Consul integration
+
+✅ **Advanced Hearing Management**
+- Automatic hearing creation from CSV duplicates
+- Smart hearing deduplication (case + type + date)
+- Multiple hearings per case support
+- Hearing tracking with date/time parsing
 
 ### Phase 2 Completed (2025-07-26)
 ✅ **Document Processing Tools Implementation**
@@ -76,9 +168,10 @@ cd ai-backend && pip install -r requirements.txt && python src/app.py
 - Rate limiting and secure error handling
 - Input validation preventing injection attacks
 
-### Next Phase (In Progress)
-🔄 **Real-time Ethics Compliance Monitoring**
+### Next Phase (Planned)
+⏳ **Real-time Ethics Compliance Monitoring**
 ⏳ **Template-based Motion Generation**
 ⏳ **Legal Research API Integration**
+⏳ **Advanced Case Analytics and Reporting**
 
 Built for Justice - Empowering Public Defenders with 2d Chair

@@ -1,0 +1,290 @@
+version: '3.8'
+
+# ChairVPN Development Environment
+# Purpose-built VPN infrastructure for legal practices
+
+services:
+  # ChairVPN Gateway - Core VPN server
+  gateway:
+    build:
+      context: .
+      dockerfile: deployments/docker/Dockerfile.gateway
+    container_name: chairvpn-gateway
+    hostname: gateway
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv4.ip_forward=1
+    environment:
+      - CHAIRVPN_MODE=gateway
+      - PRACTICE_NAME=${PRACTICE_NAME:-Development Practice}
+      - NETWORK_CIDR=${NETWORK_CIDR:-10.42.0.0/16}
+      - GATEWAY_IP=${GATEWAY_IP:-10.42.0.1}
+      - CONSUL_BOOTSTRAP=true
+      - DEBUG=true
+    ports:
+      - "51820:51820/udp"  # WireGuard
+      - "8500:8500"        # Consul UI
+      - "8080:8080"        # Admin Dashboard
+    volumes:
+      - gateway_data:/var/lib/chairvpn
+      - wireguard_configs:/etc/wireguard
+      - ./configs:/app/configs
+    networks:
+      - chairvpn_management
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wg", "show"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Consul Service Discovery
+  consul:
+    image: consul:1.17
+    container_name: chairvpn-consul
+    hostname: consul
+    command: >
+      agent -server -ui -bootstrap-expect=1 
+      -client=0.0.0.0 -bind=0.0.0.0
+      -datacenter=chairvpn-practice
+      -node=consul-primary
+    environment:
+      - CONSUL_BIND_INTERFACE=eth0
+      - CONSUL_CLIENT_INTERFACE=eth0
+    ports:
+      - "8501:8500"        # Consul UI (secondary)
+      - "8600:8600/udp"    # DNS
+    volumes:
+      - consul_data:/consul/data
+      - consul_config:/consul/config
+    networks:
+      - chairvpn_management
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "consul", "kv", "get", "consul"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Admin Dashboard
+  admin-dashboard:
+    build:
+      context: .
+      dockerfile: deployments/docker/Dockerfile.admin
+    container_name: chairvpn-admin
+    environment:
+      - NODE_ENV=development
+      - CONSUL_URL=http://consul:8500
+      - GATEWAY_URL=http://gateway:8080
+      - API_BASE_URL=http://api:8000
+    ports:
+      - "3000:3000"        # Admin UI
+    depends_on:
+      - consul
+      - api
+    volumes:
+      - ./src/admin:/app
+      - /app/node_modules
+    networks:
+      - chairvpn_management
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # API Server
+  api:
+    build:
+      context: .
+      dockerfile: deployments/docker/Dockerfile.api
+    container_name: chairvpn-api
+    environment:
+      - ENVIRONMENT=development
+      - CONSUL_URL=http://consul:8500
+      - DATABASE_URL=postgresql://chairvpn:${DB_PASSWORD:-chairvpn_dev}@postgres:5432/chairvpn
+      - JWT_SECRET=${JWT_SECRET:-dev_jwt_secret_change_in_production}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-dev_encryption_key_32_bytes_here}
+    ports:
+      - "8000:8000"        # API
+    depends_on:
+      - consul
+      - postgres
+    volumes:
+      - ./src/api:/app
+      - api_logs:/app/logs
+    networks:
+      - chairvpn_management
+      - chairvpn_data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Database for audit logs and configuration
+  postgres:
+    image: postgres:15-alpine
+    container_name: chairvpn-postgres
+    environment:
+      - POSTGRES_DB=chairvpn
+      - POSTGRES_USER=chairvpn
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-chairvpn_dev}
+      - POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale=en_US.UTF-8
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init:/docker-entrypoint-initdb.d
+    networks:
+      - chairvpn_data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chairvpn -d chairvpn"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for caching and session management
+  redis:
+    image: redis:7-alpine
+    container_name: chairvpn-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD:-chairvpn_dev}
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - chairvpn_data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Monitoring with Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: chairvpn-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - chairvpn_management
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  # Grafana Dashboard
+  grafana:
+    image: grafana/grafana:latest
+    container_name: chairvpn-grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-chairvpn_dev}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana:/etc/grafana/provisioning
+    networks:
+      - chairvpn_management
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  # Development VPN Client (for testing)
+  dev-client:
+    build:
+      context: .
+      dockerfile: deployments/docker/Dockerfile.client
+    container_name: chairvpn-dev-client
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - CHAIRVPN_MODE=client
+      - GATEWAY_ENDPOINT=gateway:51820
+      - ATTORNEY_ID=${DEV_ATTORNEY_ID:-dev-attorney}
+      - DEBUG=true
+    volumes:
+      - dev_client_configs:/etc/wireguard
+    networks:
+      - chairvpn_management
+    restart: unless-stopped
+    profiles:
+      - development
+    depends_on:
+      - gateway
+
+  # 2d Chair Integration Test Instance
+  2dchair-test:
+    image: 2dchair/backend:latest
+    container_name: chairvpn-2dchair-test
+    environment:
+      - NODE_ENV=test
+      - CHAIRVPN_ENABLED=true
+      - CHAIRVPN_API_URL=http://api:8000
+      - DATABASE_URL=postgresql://2dchair:${DB_PASSWORD:-chairvpn_dev}@postgres:5432/2dchair_test
+    ports:
+      - "3002:3001"
+    networks:
+      - chairvpn_management
+      - chairvpn_data
+    restart: unless-stopped
+    profiles:
+      - integration
+    depends_on:
+      - api
+      - postgres
+
+# Networks
+networks:
+  chairvpn_management:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+  chairvpn_data:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
+
+# Volumes
+volumes:
+  gateway_data:
+    driver: local
+  wireguard_configs:
+    driver: local
+  consul_data:
+    driver: local
+  consul_config:
+    driver: local
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  api_logs:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  dev_client_configs:
+    driver: local

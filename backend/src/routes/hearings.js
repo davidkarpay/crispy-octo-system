@@ -1,6 +1,7 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { Hearing, Case } = require('../models');
+const { Op } = require('sequelize');
 const router = express.Router();
 
 // Get all hearings

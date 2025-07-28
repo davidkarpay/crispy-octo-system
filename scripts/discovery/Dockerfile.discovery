@@ -1,0 +1,25 @@
+FROM python:3.11-alpine
+
+# Install required packages
+RUN apk add --no-cache \
+    curl \
+    bash
+
+# Create app directory
+WORKDIR /app
+
+# Install Python dependencies
+RUN pip install --no-cache-dir requests
+
+# Create discovery user
+RUN adduser -D -s /bin/bash discovery
+
+# Copy scripts
+COPY scripts/discovery/ /app/scripts/
+RUN chmod +x /app/scripts/*.py
+
+# Switch to discovery user
+USER discovery
+
+# Default command
+CMD ["python3", "/app/scripts/register.py", "health"]
