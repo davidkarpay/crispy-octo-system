@@ -1,0 +1,86 @@
+version: '3.8'
+
+# Consul service discovery for practice-wide deployment
+services:
+  consul:
+    image: consul:1.17
+    container_name: 2dchair-consul
+    hostname: consul
+    command: "agent -server -ui -bootstrap-expect=1 -client=0.0.0.0 -bind=0.0.0.0"
+    environment:
+      - CONSUL_BIND_INTERFACE=eth0
+      - CONSUL_CLIENT_INTERFACE=eth0
+      - CONSUL_DATA_DIR=/consul/data
+      - CONSUL_CONFIG_DIR=/consul/config
+    ports:
+      - "8500:8500"      # HTTP API & Web UI
+      - "8600:8600/udp"  # DNS
+      - "8300:8300"      # Server RPC
+      - "8301:8301"      # Serf LAN
+      - "8302:8302"      # Serf WAN
+    volumes:
+      - consul_data:/consul/data
+      - consul_config:/consul/config
+      - ./consul-config.json:/consul/config/consul-config.json:ro
+    networks:
+      - discovery_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8500/v1/status/leader"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  registrator:
+    image: gliderlabs/registrator:latest
+    container_name: 2dchair-registrator
+    hostname: registrator
+    command: "-internal consul://consul:8500"
+    volumes:
+      - /var/run/docker.sock:/tmp/docker.sock
+    depends_on:
+      consul:
+        condition: service_healthy
+    networks:
+      - discovery_net
+    restart: unless-stopped
+
+  # Service discovery registration service
+  discovery-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.discovery
+    container_name: 2dchair-discovery
+    environment:
+      - DISCOVERY_URL=http://consul:8500
+      - ATTORNEY_ID=${ATTORNEY_ID}
+      - PRACTICE_NAME=${PRACTICE_NAME}
+      - NODE_ID=${NODE_ID}
+      - VPN_NODE_IP=${VPN_NODE_IP}
+      - VPN_ENABLED=${VPN_ENABLED:-false}
+    depends_on:
+      consul:
+        condition: service_healthy
+    networks:
+      - discovery_net
+      - frontend_net
+    volumes:
+      - ./scripts/discovery:/app/scripts
+    command: python3 /app/scripts/register.py health
+    restart: unless-stopped
+
+networks:
+  discovery_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.23.0.0/24
+
+  frontend_net:
+    external: true
+
+volumes:
+  consul_data:
+    driver: local
+  consul_config:
+    driver: local

@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -26,14 +27,46 @@ vector_store = VectorStore()
 
 @app.route('/health', methods=['GET'])
 def health_check():
-    return jsonify({
+    """Comprehensive health check endpoint"""
+    health_status = {
         'status': 'healthy',
+        'timestamp': datetime.now().isoformat(),
         'services': {
             'vector_store': vector_store.is_healthy(),
             'legal_research': legal_research.is_available(),
-            'document_processor': doc_processor.is_available()
-        }
-    })
+            'document_processor': doc_processor.is_available(),
+            'transcript_processor': transcript_processor.is_available(),
+            'case_analyzer': case_analyzer.is_available()
+        },
+        'database': False,
+        'ollama': False
+    }
+    
+    # Check database connection
+    try:
+        from utils.database import engine
+        with engine.connect() as conn:
+            conn.execute('SELECT 1')
+        health_status['database'] = True
+    except:
+        health_status['status'] = 'degraded'
+    
+    # Check Ollama connection
+    try:
+        import requests
+        ollama_url = os.getenv('OLLAMA_BASE_URL', 'http://ollama:11434')
+        response = requests.get(f'{ollama_url}/api/tags', timeout=5)
+        if response.status_code == 200:
+            health_status['ollama'] = True
+    except:
+        health_status['status'] = 'degraded'
+    
+    # Set overall status
+    if not all(health_status['services'].values()):
+        health_status['status'] = 'degraded'
+    
+    status_code = 200 if health_status['status'] == 'healthy' else 503
+    return jsonify(health_status), status_code
 
 @app.route('/qa', methods=['POST'])
 def qa_endpoint():

@@ -19,8 +19,10 @@ api.interceptors.request.use(
     if (token) {
       try {
         const authData = JSON.parse(token)
-        if (authData?.state?.token) {
-          config.headers.Authorization = `Bearer ${authData.state.token}`
+        // Support both Zustand persist format and direct token
+        const actualToken = authData?.state?.token || authData?.token
+        if (actualToken) {
+          config.headers.Authorization = `Bearer ${actualToken}`
         }
       } catch (error) {
         console.warn('Failed to parse auth token:', error)

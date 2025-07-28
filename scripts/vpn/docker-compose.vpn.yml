@@ -1,0 +1,138 @@
+version: '3.8'
+
+# VPN-enabled deployment for practice-wide 2d Chair network
+services:
+  # Extend base services for VPN deployment
+  frontend:
+    extends:
+      file: ../docker-compose.production.yml
+      service: frontend
+    environment:
+      - REACT_APP_VPN_ENABLED=true
+      - REACT_APP_PRACTICE_MODE=true
+
+  backend:
+    extends:
+      file: ../docker-compose.production.yml
+      service: backend
+    environment:
+      - VPN_ENABLED=true
+      - SHARING_ENABLED=true
+      - DISCOVERY_URL=http://consul:8500
+      - NODE_ID=${NODE_ID}
+      - VPN_NODE_IP=${VPN_NODE_IP}
+    depends_on:
+      - consul
+
+  ai-backend:
+    extends:
+      file: ../docker-compose.production.yml
+      service: ai-backend
+    environment:
+      - VPN_ENABLED=true
+
+  postgres:
+    extends:
+      file: ../docker-compose.production.yml
+      service: postgres
+
+  ollama:
+    extends:
+      file: ../docker-compose.production.yml
+      service: ollama
+
+  redis:
+    extends:
+      file: ../docker-compose.production.yml
+      service: redis
+
+  # WireGuard VPN service (if running gateway on this node)
+  wireguard:
+    image: linuxserver/wireguard:latest
+    container_name: 2dchair-wireguard
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - SERVERURL=${VPN_GATEWAY_DOMAIN:-auto}
+      - SERVERPORT=${VPN_PORT:-51820}
+      - PEERS=${VPN_PEERS:-1}
+      - PEERDNS=auto
+      - INTERNAL_SUBNET=${VPN_NETWORK:-10.0.0.0}
+      - ALLOWEDIPS=${VPN_ALLOWED_IPS:-0.0.0.0/0}
+    volumes:
+      - wireguard_config:/config
+      - /lib/modules:/lib/modules
+    ports:
+      - "${VPN_PORT:-51820}:51820/udp"
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    restart: unless-stopped
+    profiles:
+      - gateway
+
+  # Consul service discovery
+  consul:
+    extends:
+      file: ../scripts/discovery/docker-compose.consul.yml
+      service: consul
+    environment:
+      - CONSUL_ENCRYPT_KEY=${CONSUL_ENCRYPT_KEY}
+
+  # Service registration agent
+  discovery-agent:
+    extends:
+      file: ../scripts/discovery/docker-compose.consul.yml
+      service: discovery-agent
+
+  # VPN monitoring and management
+  vpn-monitor:
+    build:
+      context: .
+      dockerfile: Dockerfile.vpn-monitor
+    container_name: 2dchair-vpn-monitor
+    environment:
+      - VPN_INTERFACE=wg0
+      - CONSUL_URL=http://consul:8500
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL}
+    volumes:
+      - /sys/class/net:/sys/class/net:ro
+      - ./scripts/vpn:/app/scripts
+    depends_on:
+      - consul
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  # Practice-wide backup coordination
+  backup-coordinator:
+    build:
+      context: ../scripts/backup
+      dockerfile: Dockerfile
+    container_name: 2dchair-backup-coordinator
+    environment:
+      - BACKUP_MODE=distributed
+      - CONSUL_URL=http://consul:8500
+      - REPLICATION_FACTOR=${BACKUP_REPLICATION_FACTOR:-2}
+    volumes:
+      - ./backups:/backups
+      - ./data:/data:ro
+    depends_on:
+      - consul
+    restart: unless-stopped
+    profiles:
+      - backup
+
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  wireguard_config:
+    driver: local

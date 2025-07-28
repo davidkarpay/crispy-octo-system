@@ -14,6 +14,7 @@ const alertRoutes = require('./routes/alerts');
 const chatRoutes = require('./routes/chat');
 const fileRoutes = require('./routes/files');
 const taskRoutes = require('./routes/tasks');
+const sharingRoutes = require('./routes/sharing');
 
 const { errorHandler } = require('./middleware/errorHandler');
 const { authenticateToken } = require('./middleware/auth');
@@ -24,9 +25,7 @@ const PORT = process.env.PORT || 3001;
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' 
-    ? ['http://localhost:3000'] 
-    : true,
+  origin: true, // Allow all origins for internet access
   credentials: true
 }));
 
@@ -64,6 +63,7 @@ app.use('/api/alerts', alertRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/sharing', sharingRoutes);
 
 // Error handling
 app.use(errorHandler);
@@ -74,7 +74,7 @@ app.use('*', (req, res) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
   });
 }

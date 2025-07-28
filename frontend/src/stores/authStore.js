@@ -25,8 +25,8 @@ export const useAuthStore = create(
             isLoading: false
           })
           
-          // Set token for future requests
-          api.defaults.headers.common['Authorization'] = `Bearer ${token}`
+          // Set token for future requests (not needed since interceptor handles it)
+          // api.defaults.headers.common['Authorization'] = `Bearer ${token}`
           
           return { success: true }
         } catch (error) {
@@ -53,7 +53,7 @@ export const useAuthStore = create(
             isLoading: false
           })
           
-          api.defaults.headers.common['Authorization'] = `Bearer ${token}`
+          // Token handled by interceptor
           
           return { success: true }
         } catch (error) {
@@ -74,7 +74,7 @@ export const useAuthStore = create(
           isLoading: false
         })
         
-        delete api.defaults.headers.common['Authorization']
+        // Token handled by interceptor
       },
 
       updateUser: (userData) => {
@@ -86,7 +86,7 @@ export const useAuthStore = create(
       initializeAuth: () => {
         const { token } = get()
         if (token) {
-          api.defaults.headers.common['Authorization'] = `Bearer ${token}`
+          // Token handled by interceptor
         }
       }
     }),

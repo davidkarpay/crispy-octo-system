@@ -1,0 +1,4 @@
+Case number,Last name,First name,Highest Charge,Next Hearing Date,Next Hearing Time,Next Hearing Type,Open Since
+HEARING-001,DOE,JOHN,DUI,8/22/25,10:30 AM,MOTION HEARING,7/24/25
+HEARING-001,DOE,JOHN,DUI,8/25/25,2:00 PM,STATUS CHECK,7/24/25
+HEARING-001,DOE,JOHN,DUI,9/1/25,9:00 AM,TRIAL,7/24/25

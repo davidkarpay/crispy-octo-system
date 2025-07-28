@@ -1,5 +1,6 @@
 const express = require('express');
 const { Alert, Case, Client } = require('../models');
+const { Op } = require('sequelize');
 const router = express.Router();
 
 // Get all alerts for user
