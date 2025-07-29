@@ -1,0 +1,59 @@
+{
+  "models": {
+    "saullm": {
+      "name": "initium/law_model",
+      "type": "legal_specialist",
+      "description": "SaulLM-7B: Specialized legal language model fine-tuned on legal corpus",
+      "context_window": 32768,
+      "temperature": 0.7,
+      "best_for": ["contract_analysis", "legal_memos", "case_summaries", "compliance_checks"],
+      "downloaded": true
+    },
+    "llama3": {
+      "name": "llama3:latest",
+      "type": "general_purpose",
+      "description": "Llama 3 general purpose model with good reasoning capabilities",
+      "context_window": 8192,
+      "temperature": 0.8,
+      "best_for": ["general_legal_questions", "research", "writing_assistance"],
+      "downloaded": true
+    },
+    "mistral": {
+      "name": "mistral:latest",
+      "type": "general_purpose",
+      "description": "Mistral 7B model with strong instruction following",
+      "context_window": 32768,
+      "temperature": 0.7,
+      "best_for": ["legal_research", "document_drafting", "analysis"],
+      "downloaded": true
+    }
+  },
+  "ollama": {
+    "base_url": "http://localhost:11434",
+    "timeout": 60
+  },
+  "legal_specializations": {
+    "contract_law": {
+      "preferred_model": "saullm",
+      "system_prompt": "You are a legal expert specializing in contract law. Provide thorough analysis focusing on contractual obligations, potential risks, and enforceability."
+    },
+    "corporate_law": {
+      "preferred_model": "saullm",
+      "system_prompt": "You are a corporate law specialist. Focus on corporate governance, compliance, and business law matters."
+    },
+    "litigation": {
+      "preferred_model": "saullm",
+      "system_prompt": "You are a litigation attorney. Analyze cases for legal precedent, arguments, and procedural matters."
+    },
+    "regulatory_compliance": {
+      "preferred_model": "saullm",
+      "system_prompt": "You are a regulatory compliance expert. Focus on applicable regulations, compliance requirements, and risk assessment."
+    }
+  },
+  "usage_statistics": {
+    "total_queries": 0,
+    "queries_by_model": {},
+    "most_used_specialization": null,
+    "last_updated": "2025-07-29"
+  }
+}
