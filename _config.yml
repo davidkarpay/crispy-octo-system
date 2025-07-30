@@ -1,0 +1,46 @@
+# Jekyll configuration for GitHub Pages
+# Exclude directories that shouldn't be processed by Jekyll
+exclude:
+  - node_modules/
+  - backend/
+  - frontend/
+  - docker/
+  - scripts/
+  - tests/
+  - .git/
+  - .github/
+  - package.json
+  - package-lock.json
+  - docker-compose.yml
+  - Dockerfile*
+  - .env*
+  - .gitignore
+  - tsconfig.json
+  - webpack.config.js
+  - jest.config.js
+  - .eslintrc*
+  - .prettierrc*
+  - yarn.lock
+  - requirements.txt
+  - pytest.ini
+  - .dockerignore
+  - Makefile
+  - .vscode/
+  - .idea/
+  - __pycache__/
+  - *.pyc
+  - *.pyo
+  - *.log
+  - *.db
+  - *.sqlite
+  - .DS_Store
+  - Thumbs.db
+
+# GitHub Pages settings
+theme: jekyll-theme-primer
+plugins:
+  - jekyll-github-metadata
+
+# Site settings
+title: Crispy Octo System
+description: Your project description
