@@ -12,14 +12,14 @@ exclude:
   - package.json
   - package-lock.json
   - docker-compose.yml
-  - Dockerfile*
-  - .env*
+  - "Dockerfile*"
+  - ".env*"
   - .gitignore
   - tsconfig.json
   - webpack.config.js
   - jest.config.js
-  - .eslintrc*
-  - .prettierrc*
+  - ".eslintrc*"
+  - ".prettierrc*"
   - yarn.lock
   - requirements.txt
   - pytest.ini
@@ -28,11 +28,11 @@ exclude:
   - .vscode/
   - .idea/
   - __pycache__/
-  - *.pyc
-  - *.pyo
-  - *.log
-  - *.db
-  - *.sqlite
+  - "*.pyc"
+  - "*.pyo"
+  - "*.log"
+  - "*.db"
+  - "*.sqlite"
   - .DS_Store
   - Thumbs.db
 
