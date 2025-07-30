@@ -1,0 +1,116 @@
+# SaulLM Criminal Defense Fine-tuning Configuration
+
+# Model settings
+model:
+  base_model: "Equall/Saul-Instruct-v1"  # SaulLM-7B-Instruct
+  model_max_length: 4096
+  trust_remote_code: true
+  torch_dtype: "bfloat16"
+
+# Training hyperparameters
+training:
+  # Supervised Fine-tuning
+  sft:
+    output_dir: "./models/saul_criminal_sft"
+    num_train_epochs: 5
+    per_device_train_batch_size: 8
+    per_device_eval_batch_size: 4
+    gradient_accumulation_steps: 2
+    learning_rate: 2e-5
+    weight_decay: 0.01
+    warmup_ratio: 0.1
+    lr_scheduler_type: "cosine"
+    logging_steps: 10
+    eval_steps: 100
+    save_steps: 500
+    save_total_limit: 3
+    load_best_model_at_end: true
+    metric_for_best_model: "eval_loss"
+    greater_is_better: false
+    report_to: "wandb"
+    run_name: "saul_criminal_sft"
+
+  # Reward Model Training
+  reward_model:
+    output_dir: "./models/saul_reward_model"
+    num_train_epochs: 3
+    per_device_train_batch_size: 4
+    per_device_eval_batch_size: 2
+    gradient_accumulation_steps: 4
+    learning_rate: 1e-5
+    weight_decay: 0.01
+    warmup_ratio: 0.1
+    logging_steps: 10
+    eval_steps: 100
+    save_steps: 200
+    max_length: 4096
+
+  # RLHF with PPO
+  rlhf:
+    output_dir: "./models/saul_rlhf"
+    num_train_epochs: 3
+    learning_rate: 1e-6
+    batch_size: 64
+    mini_batch_size: 8
+    gradient_accumulation_steps: 1
+    ppo_epochs: 4
+    max_grad_norm: 1.0
+    target_kl: 0.1
+    adap_kl_ctrl: true
+    init_kl_coef: 0.2
+    forward_batch_size: 16
+    ref_model: null  # Use same model as reference
+
+# LoRA Configuration
+lora:
+  r: 16
+  lora_alpha: 32
+  target_modules: ["q_proj", "v_proj", "k_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+  lora_dropout: 0.05
+  bias: "none"
+  task_type: "CAUSAL_LM"
+
+# Data settings
+data:
+  train_file: "./data/criminal_defense_train.jsonl"
+  validation_file: "./data/criminal_defense_val.jsonl"
+  test_file: "./data/criminal_defense_test.jsonl"
+  reward_train_file: "./data/reward_pairs_train.jsonl"
+  reward_val_file: "./data/reward_pairs_val.jsonl"
+  max_samples: null  # Use all data
+  shuffle: true
+  
+# Legal domain constraints
+legal_constraints:
+  # Citation patterns (US legal citations)
+  citation_patterns:
+    - r'\d+\s+U\.S\.\s+\d+'  # Supreme Court
+    - r'\d+\s+F\.\d+d\s+\d+'  # Federal Courts
+    - r'\d+\s+S\.Ct\.\s+\d+'  # Supreme Court Reporter
+    - r'\d+\s+F\.Supp\.\d*d*\s+\d+'  # Federal Supplement
+  
+  # Required legal elements
+  required_elements:
+    - "legal_authority"  # Must cite relevant law
+    - "factual_basis"    # Must be grounded in facts
+    - "jurisdictional_relevance"  # Must be relevant to US criminal law
+  
+  # Penalty weights for violations
+  penalties:
+    hallucinated_citation: -2.0
+    excessive_length: -0.5
+    irrelevant_jurisdiction: -1.0
+    missing_authority: -1.5
+
+# Evaluation settings
+evaluation:
+  metrics: ["legal_accuracy", "citation_validity", "factual_grounding", "strategy_alignment"]
+  citation_verification: true
+  max_eval_samples: 200
+  
+# Logging and monitoring
+logging:
+  wandb_project: "saul_criminal_defense"
+  wandb_entity: null
+  log_level: "INFO"
+  save_logs: true
