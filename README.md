@@ -174,4 +174,4 @@ cd ai-backend && pip install -r requirements.txt && python src/app.py
 ⏳ **Legal Research API Integration**
 ⏳ **Advanced Case Analytics and Reporting**
 
-Built for Justice - Empowering Public Defenders with 2d Chair
+Defense, not deference - Empowering Public Defenders with 2d Chair
