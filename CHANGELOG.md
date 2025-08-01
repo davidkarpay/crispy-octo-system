@@ -5,6 +5,39 @@ All notable changes to the 2d Chair project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2025-08-01
+
+### Added - CourtListener Integration & Florida Legal Resources
+
+#### 🏛️ CourtListener API Integration
+- **Search Functionality**: Comprehensive search for opinions, dockets, and audio recordings
+- **Data Import**: Direct case import from CourtListener with validation
+- **Webhook Support**: Real-time updates for tracked cases with signature verification
+- **Rate Limiting**: Compliant request queuing (5 requests/second)
+- **Testing Suite**: Complete unit, integration, and e2e test coverage
+
+#### 📚 Florida Statutes Reference
+- **2024 Edition**: Complete Florida Statutes documentation
+- **Structured Access**: All 49 titles with chapter navigation
+- **Direct Links**: Senate website URLs for each title and chapter
+- **Offline Access**: Local markdown reference for quick lookup
+
+#### 🔍 Module Integrations
+- **Court Reporter**: Real-time transcription with speaker identification
+- **Case Scraper**: Automated data extraction from court websites
+- **Jail Visit Logger**: Visit tracking and scheduling system
+
+#### 📋 Phase 2 Specifications
+- **Enterprise Case Management**: Comprehensive specs for full lifecycle tracking
+- **Advanced RBAC**: Role definitions for all office positions
+- **Florida E-Filing**: Integration planning for state portal
+- **CJIS Compliance**: Security requirements documentation
+
+### Improved
+- **Documentation**: Added PROJECT_DOCUMENTATION.md with complete system overview
+- **Testing Infrastructure**: Custom test runner with organized execution
+- **Development Workflow**: tmux-orchestrator integration for session management
+
 ## [2.0.0] - 2025-07-26
 
 ### Added - Major AI Integration & Security Update
