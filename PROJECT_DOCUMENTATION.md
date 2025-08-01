@@ -32,7 +32,7 @@
 - ✅ **Florida Statutes Reference** - 2024 Florida Statutes documentation with structured access
 
 ### Phase 3: Enterprise Case Management (Specified)
-The PROJECT_SPEC_PHASE2.md file contains comprehensive specifications for transforming 2d Chair into a full enterprise case management system, including:
+The PROJECT_SPEC_PHASE2.md and FLORIDA_PD_CASE_MANAGEMENT_SPEC.md files contain comprehensive specifications for transforming 2d Chair into a full enterprise case management system, including:
 
 - **Full Case Lifecycle Management** - From arrest through post-conviction
 - **Advanced RBAC System** - Granular role-based permissions
@@ -174,6 +174,7 @@ docker-compose -f docker-compose.development.yml up
 ### Core Documentation
 - `README.md` - Project overview and quick start
 - `PROJECT_SPEC_PHASE2.md` - Enterprise case management specifications
+- `FLORIDA_PD_CASE_MANAGEMENT_SPEC.md` - Comprehensive Florida Public Defender case management system specification
 - `COURTLISTENER_INTEGRATION.md` - CourtListener API implementation details
 - `Florida_Statutes_2024.md` - Florida Statutes reference guide
 

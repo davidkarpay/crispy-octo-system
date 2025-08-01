@@ -29,7 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📋 Phase 2 Specifications
 - **Enterprise Case Management**: Comprehensive specs for full lifecycle tracking
-- **Advanced RBAC**: Role definitions for all office positions
+- **Florida PD System**: Detailed 400+ line specification for Public Defender case management workflows
+- **Advanced RBAC**: Role definitions for all office positions (attorneys, investigators, paralegals, specialists)
 - **Florida E-Filing**: Integration planning for state portal
 - **CJIS Compliance**: Security requirements documentation
 

@@ -19,6 +19,9 @@ NEXT TASKS:
    - Case Scraper
    - Jail Visit Logger
 4. Test AI integration features
+5. Review comprehensive case management specifications:
+   - PROJECT_SPEC_PHASE2.md (Enterprise case management)
+   - FLORIDA_PD_CASE_MANAGEMENT_SPEC.md (Florida-specific workflows)
 
 SUCCESS CRITERIA:
 - All services running without errors
