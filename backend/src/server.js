@@ -15,6 +15,11 @@ const chatRoutes = require('./routes/chat');
 const fileRoutes = require('./routes/files');
 const taskRoutes = require('./routes/tasks');
 const sharingRoutes = require('./routes/sharing');
+const courtReporterRoutes = require('./routes/courtReporter');
+const caseScraperRoutes = require('./routes/caseScraper');
+const jailVisitsRoutes = require('./routes/jailVisits');
+const courtListenerRoutes = require('./routes/courtListener');
+const courtListenerWebhookRoutes = require('./routes/courtListenerWebhooks');
 
 const { errorHandler } = require('./middleware/errorHandler');
 const { authenticateToken } = require('./middleware/auth');
@@ -54,6 +59,19 @@ app.get('/health', (req, res) => {
 // Public routes
 app.use('/api/auth', authRoutes);
 
+// Public CourtListener health check
+app.get('/api/courtlistener/health', (req, res) => {
+  res.json({
+    status: 'OK',
+    service: 'CourtListener Integration',
+    timestamp: new Date().toISOString(),
+    note: 'Use authenticated endpoints for full functionality'
+  });
+});
+
+// Public webhook endpoints (no authentication required)
+app.use('/api/courtlistener/webhooks', courtListenerWebhookRoutes);
+
 // Protected routes
 app.use('/api', authenticateToken);
 app.use('/api/cases', caseRoutes);
@@ -64,6 +82,10 @@ app.use('/api/chat', chatRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/sharing', sharingRoutes);
+app.use('/api/court-reporter', courtReporterRoutes);
+app.use('/api/case-scraper', caseScraperRoutes);
+app.use('/api/jail-visits', jailVisitsRoutes);
+app.use('/api/courtlistener', courtListenerRoutes);
 
 // Error handling
 app.use(errorHandler);

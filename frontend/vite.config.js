@@ -3,10 +3,10 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  base: '/crispy-octo-system/',
+  base: process.env.NODE_ENV === 'production' ? '/crispy-octo-system/' : '/',
   server: {
     port: 3000,
-    host: true
+    host: '127.0.0.1'
   },
   build: {
     outDir: 'dist',

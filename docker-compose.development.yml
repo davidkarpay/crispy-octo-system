@@ -1,0 +1,297 @@
+services:
+  # PostgreSQL Database
+  database:
+    image: postgres:15-alpine
+    container_name: 2dchair-dev-database
+    environment:
+      POSTGRES_DB: case_management_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_dev_2024
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    networks:
+      - 2dchair-dev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis for caching and sessions
+  redis:
+    image: redis:7-alpine
+    container_name: 2dchair-dev-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_dev_data:/data
+    networks:
+      - 2dchair-dev-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ChromaDB for AI vector storage
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: 2dchair-dev-chromadb
+    ports:
+      - "8000:8000"
+    volumes:
+      - chromadb_dev_data:/chroma/chroma
+    environment:
+      - CHROMA_SERVER_HOST=0.0.0.0
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - PERSIST_DIRECTORY=/chroma/chroma
+    networks:
+      - 2dchair-dev-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Ollama for local LLM inference
+  ollama:
+    image: ollama/ollama:latest
+    container_name: 2dchair-dev-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_dev_data:/root/.ollama
+    environment:
+      - OLLAMA_ORIGINS=*
+      - OLLAMA_HOST=0.0.0.0
+    networks:
+      - 2dchair-dev-network
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend Development Container
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: 2dchair-dev-frontend
+    ports:
+      - "3000:3000"
+      - "5173:5173" # Vite HMR port
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - frontend_dev_cache:/app/.vite
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://localhost:3001
+      - VITE_AI_API_URL=http://localhost:5000
+      - VITE_CHROMADB_URL=http://localhost:8000
+      - VITE_OLLAMA_URL=http://localhost:11434
+      - CHOKIDAR_USEPOLLING=true # For file watching in Docker
+    networks:
+      - 2dchair-dev-network
+    depends_on:
+      - backend
+    command: npm run dev
+    stdin_open: true
+    tty: true
+
+  # Backend API Container
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: 2dchair-dev-backend
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - backend_dev_uploads:/app/uploads
+      - backend_dev_logs:/app/logs
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://postgres:postgres_dev_2024@database:5432/case_management_dev
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=dev_jwt_secret_2024_change_in_production
+      - SESSION_SECRET=dev_session_secret_2024_change_in_production
+      - AI_API_URL=http://ai-backend:5000
+      - CHROMADB_URL=http://chromadb:8000
+      - OLLAMA_URL=http://ollama:11434
+      - LOG_LEVEL=debug
+    networks:
+      - 2dchair-dev-network
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: npm run dev
+    stdin_open: true
+    tty: true
+
+  # AI Backend Container
+  ai-backend:
+    build:
+      context: ./ai-backend
+      dockerfile: Dockerfile.dev
+    container_name: 2dchair-dev-ai-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./ai-backend:/app
+      - ai_backend_models:/app/models
+      - ai_backend_data:/app/data
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+      - DATABASE_URL=postgresql://postgres:postgres_dev_2024@database:5432/case_management_dev
+      - CHROMADB_URL=http://chromadb:8000
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - REDIS_URL=redis://redis:6379
+      - LOG_LEVEL=debug
+      - PYTHONPATH=/app/src
+    networks:
+      - 2dchair-dev-network
+    depends_on:
+      database:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    command: python -m flask run --host=0.0.0.0 --port=5000 --debug
+    stdin_open: true
+    tty: true
+
+  # API Bridge Container
+  api-bridge:
+    build:
+      context: ./api-bridge
+      dockerfile: Dockerfile.dev
+    container_name: 2dchair-dev-api-bridge
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./api-bridge:/app
+      - /app/node_modules
+      - api_bridge_logs:/app/logs
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - BACKEND_URL=http://backend:3001
+      - AI_BACKEND_URL=http://ai-backend:5000
+      - CORS_ORIGIN=http://localhost:3000,http://localhost:5173
+      - JWT_SECRET=dev_jwt_secret_2024_change_in_production
+      - LOG_LEVEL=debug
+    networks:
+      - 2dchair-dev-network
+    depends_on:
+      - backend
+      - ai-backend
+    command: npm run dev
+    stdin_open: true
+    tty: true
+
+  # Nginx Development Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: 2dchair-dev-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.dev.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+    networks:
+      - 2dchair-dev-network
+    depends_on:
+      - frontend
+      - backend
+      - ai-backend
+      - api-bridge
+
+  # Development Tools Container
+  devtools:
+    build:
+      context: .
+      dockerfile: Dockerfile.devtools
+    container_name: 2dchair-dev-tools
+    volumes:
+      - ./:/workspace
+      - devtools_cache:/root/.cache
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://postgres:postgres_dev_2024@database:5432/case_management_dev
+    networks:
+      - 2dchair-dev-network
+    command: tail -f /dev/null # Keep container running
+    stdin_open: true
+    tty: true
+
+  # Test Runner Container
+  test-runner:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.test
+    container_name: 2dchair-dev-test-runner
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - test_results:/app/test-reports
+    environment:
+      - NODE_ENV=test
+      - CI=true
+    networks:
+      - 2dchair-dev-network
+    profiles:
+      - testing
+    command: npm run test:ai
+
+volumes:
+  postgres_dev_data:
+    driver: local
+  redis_dev_data:
+    driver: local
+  chromadb_dev_data:
+    driver: local
+  ollama_dev_data:
+    driver: local
+  frontend_dev_cache:
+    driver: local
+  backend_dev_uploads:
+    driver: local
+  backend_dev_logs:
+    driver: local
+  ai_backend_models:
+    driver: local
+  ai_backend_data:
+    driver: local
+  api_bridge_logs:
+    driver: local
+  devtools_cache:
+    driver: local
+  test_results:
+    driver: local
+
+networks:
+  2dchair-dev-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

@@ -8,7 +8,16 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint . --ext js,jsx,ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "test": "vitest"
+    "test": "vitest",
+    "test:ai": "vitest run src/services/__tests__/aiService.test.js src/components/case/__tests__/CaseChat.test.jsx src/components/case/__tests__/DocumentAnalyzer.test.jsx src/test/e2e/aiWorkflows.test.js src/test/performance/aiPerformance.test.js src/test/scenarios/aiErrorHandling.test.js",
+    "test:unit": "vitest run src/services/__tests__/*.test.js src/utils/__tests__/*.test.js src/components/**/__tests__/*.test.jsx",
+    "test:integration": "vitest run src/components/case/__tests__/*.test.jsx",
+    "test:e2e": "vitest run src/test/e2e/*.test.js",
+    "test:performance": "vitest run src/test/performance/*.test.js",
+    "test:error-handling": "vitest run src/test/scenarios/*.test.js",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "test:runner": "node src/test/testRunner.js"
   },
   "dependencies": {
     "@headlessui/react": "^1.7.17",
@@ -16,6 +25,7 @@
     "axios": "^1.5.0",
     "clsx": "^2.0.0",
     "date-fns": "^2.30.0",
+    "lucide-react": "^0.534.0",
     "react": "^18.2.0",
     "react-datepicker": "^4.16.0",
     "react-dom": "^18.2.0",

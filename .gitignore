@@ -120,3 +120,19 @@ pnpm-lock.yaml
 *.pid
 *.seed
 *.pid.lock
+
+# AI Models (Large files)
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.pb
+ai-backend/models/
+
+# Backend specific logs
+backend/backend.log
+backend/debug.log
+backend/output.log
+backend/ngrok-backend.log

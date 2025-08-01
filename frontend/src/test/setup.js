@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
+import { act } from 'react'
+
+// Make act available globally to avoid warnings
+global.act = act
 
 // Mock environment variables
 vi.stubEnv('VITE_API_URL', 'http://localhost:3001')

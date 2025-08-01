@@ -10,7 +10,11 @@ import {
   CogIcon,
   BellIcon,
   Bars3Icon,
-  XMarkIcon
+  XMarkIcon,
+  MicrophoneIcon,
+  CloudArrowDownIcon,
+  BuildingOffice2Icon,
+  ScaleIcon
 } from '@heroicons/react/24/outline'
 import { useAuthStore } from '../stores/authStore'
 
@@ -20,6 +24,10 @@ const navigation = [
   { name: 'Hearings', href: '/hearings', icon: CalendarIcon },
   { name: 'Research', href: '/research', icon: MagnifyingGlassIcon },
   { name: 'Tasks', href: '/tasks', icon: ListBulletIcon },
+  { name: 'Court Reporter', href: '/court-reporter', icon: MicrophoneIcon },
+  { name: 'Case Scraper', href: '/case-scraper', icon: CloudArrowDownIcon },
+  { name: 'Jail Visits', href: '/jail-visits', icon: BuildingOffice2Icon },
+  { name: 'CourtListener', href: '/courtlistener', icon: ScaleIcon },
   { name: 'Settings', href: '/settings', icon: CogIcon },
 ]
 

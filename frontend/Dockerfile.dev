@@ -1,30 +1,51 @@
+# Frontend Development Dockerfile
 FROM node:18-alpine
 
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies
-RUN apk add --no-cache curl
+# Install system dependencies for development
+RUN apk add --no-cache \
+    git \
+    openssh \
+    curl \
+    bash \
+    python3 \
+    make \
+    g++
+
+# Create non-root user for development
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S frontend -u 1001 -G nodejs
 
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies (including dev dependencies for development)
-RUN npm ci
+# Install dependencies with development tools
+RUN npm ci --include=dev && \
+    npm cache clean --force
 
 # Copy source code
 COPY . .
 
-# Create non-root user
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S frontend -u 1001
+# Create necessary directories
+RUN mkdir -p /app/src/test/reports && \
+    mkdir -p /app/.vite && \
+    mkdir -p /app/dist && \
+    mkdir -p /app/test-reports
 
-# Change ownership of app directory
+# Set permissions for development
 RUN chown -R frontend:nodejs /app
+
+# Switch to non-root user
 USER frontend
 
-# Expose port
-EXPOSE 3000
+# Expose ports (3000 for dev server, 5173 for Vite HMR)
+EXPOSE 3000 5173
 
-# Start development server
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:5173 || curl -f http://localhost:3000 || exit 1
+
+# Development command with hot reloading
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
