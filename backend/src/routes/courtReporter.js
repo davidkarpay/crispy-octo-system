@@ -5,6 +5,10 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
 const { sequelize } = require('../models');
+const TranscriptionService = require('../services/transcriptionService');
+
+// Initialize transcription service
+const transcriptionService = new TranscriptionService();
 
 // Configure multer for audio file uploads
 const storage = multer.diskStorage({
@@ -283,9 +287,34 @@ router.post('/transcripts/:id/audio', upload.single('audio'), async (req, res) =
       type: sequelize.QueryTypes.UPDATE
     });
     
+    // Trigger AI transcription processing in background
+    setImmediate(async () => {
+      try {
+        const result = await transcriptionService.processAudioTranscription(
+          req.file.path,
+          id,
+          {
+            caseId: parseInt(id), // Using transcript ID as placeholder
+            hearingId: null,
+            speakerLabels: {},
+            enableSpeakerDiarization: true
+          }
+        );
+        
+        if (result.success) {
+          console.log(`AI transcription completed for transcript ${id}`);
+        } else {
+          console.error(`AI transcription failed for transcript ${id}:`, result.error);
+        }
+      } catch (error) {
+        console.error(`Background transcription error for transcript ${id}:`, error);
+      }
+    });
+
     res.json({ 
       message: 'Audio uploaded successfully',
-      audioPath: relativePath 
+      audioPath: relativePath,
+      aiProcessing: true
     });
   } catch (error) {
     console.error('Error uploading audio:', error);
@@ -683,6 +712,165 @@ router.post('/transcripts/:id/resume', async (req, res) => {
   } catch (error) {
     console.error('Error resuming transcript:', error);
     res.status(500).json({ error: 'Failed to resume transcript' });
+  }
+});
+
+// Generate transcript summary using AI
+router.post('/transcripts/:id/summary', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    
+    // Verify access
+    const [hasAccess] = await sequelize.query(`
+      SELECT 1 FROM court_transcripts ct
+      JOIN case_access ca ON ca.case_id = ct.case_id
+      WHERE ct.id = :id AND ca.user_id = :userId
+    `, {
+      replacements: { id, userId },
+      type: sequelize.QueryTypes.SELECT
+    });
+    
+    if (!hasAccess) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+    
+    // Generate summary
+    const result = await transcriptionService.generateTranscriptSummary(id);
+    
+    if (result.success) {
+      res.json({
+        summary: result.summary,
+        keyPoints: result.keyPoints
+      });
+    } else {
+      res.status(500).json({ error: result.error });
+    }
+  } catch (error) {
+    console.error('Error generating summary:', error);
+    res.status(500).json({ error: 'Failed to generate summary' });
+  }
+});
+
+// Get speaking time statistics
+router.get('/transcripts/:id/speaking-stats', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    
+    // Verify access
+    const [hasAccess] = await sequelize.query(`
+      SELECT 1 FROM court_transcripts ct
+      JOIN case_access ca ON ca.case_id = ct.case_id
+      WHERE ct.id = :id AND ca.user_id = :userId
+    `, {
+      replacements: { id, userId },
+      type: sequelize.QueryTypes.SELECT
+    });
+    
+    if (!hasAccess) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+    
+    // Get speaking statistics
+    const result = await transcriptionService.calculateSpeakingStats(id);
+    
+    if (result.success) {
+      res.json({
+        stats: result.stats,
+        totalTime: result.totalTime
+      });
+    } else {
+      res.status(500).json({ error: result.error });
+    }
+  } catch (error) {
+    console.error('Error getting speaking stats:', error);
+    res.status(500).json({ error: 'Failed to get speaking statistics' });
+  }
+});
+
+// Trigger AI reprocessing of transcript
+router.post('/transcripts/:id/reprocess', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { speakerLabels = {} } = req.body;
+    const userId = req.user.id;
+    
+    // Verify admin access
+    const [isAdmin] = await sequelize.query(`
+      SELECT ca.permission_level FROM court_transcripts ct
+      JOIN case_access ca ON ca.case_id = ct.case_id
+      WHERE ct.id = :id AND ca.user_id = :userId
+      AND ca.permission_level = 'admin'
+    `, {
+      replacements: { id, userId },
+      type: sequelize.QueryTypes.SELECT
+    });
+    
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    // Get transcript info
+    const [transcript] = await sequelize.query(`
+      SELECT audio_file_path, case_id, hearing_id
+      FROM court_transcripts
+      WHERE id = :id
+    `, {
+      replacements: { id },
+      type: sequelize.QueryTypes.SELECT
+    });
+    
+    if (!transcript || !transcript.audio_file_path) {
+      return res.status(404).json({ error: 'Transcript or audio file not found' });
+    }
+    
+    const audioFilePath = path.join(__dirname, '../..', transcript.audio_file_path);
+    
+    // Check if audio file exists
+    try {
+      await fs.access(audioFilePath);
+    } catch {
+      return res.status(404).json({ error: 'Audio file not found on disk' });
+    }
+    
+    // Trigger reprocessing
+    const result = await transcriptionService.processAudioTranscription(
+      audioFilePath,
+      id,
+      {
+        caseId: transcript.case_id,
+        hearingId: transcript.hearing_id,
+        speakerLabels,
+        enableSpeakerDiarization: true
+      }
+    );
+    
+    if (result.success) {
+      res.json({
+        message: 'Transcript reprocessing completed',
+        transcriptId: id
+      });
+    } else {
+      res.status(500).json({ error: result.error });
+    }
+  } catch (error) {
+    console.error('Error reprocessing transcript:', error);
+    res.status(500).json({ error: 'Failed to reprocess transcript' });
+  }
+});
+
+// Check AI backend health
+router.get('/ai-status', async (req, res) => {
+  try {
+    const health = await transcriptionService.checkAIBackendHealth();
+    res.json(health);
+  } catch (error) {
+    console.error('Error checking AI backend health:', error);
+    res.status(500).json({ 
+      available: false, 
+      error: 'Failed to check AI backend status' 
+    });
   }
 });
 

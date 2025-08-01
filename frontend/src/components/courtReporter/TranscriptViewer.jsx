@@ -7,6 +7,9 @@ const TranscriptViewer = ({ transcript, onBack }) => {
   const [annotations, setAnnotations] = useState([]);
   const [speakingStats, setSpeakingStats] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState(null);
+  const [loadingSummary, setLoadingSummary] = useState(false);
+  const [aiProcessing, setAiProcessing] = useState(false);
   const [selectedText, setSelectedText] = useState('');
   const [showAnnotationModal, setShowAnnotationModal] = useState(false);
   const [newAnnotation, setNewAnnotation] = useState({
@@ -30,11 +33,53 @@ const TranscriptViewer = ({ transcript, onBack }) => {
       setTranscriptData(response.data);
       setAnnotations(response.data.annotations || []);
       setSpeakingStats(response.data.speakingStats || []);
+      
+      // Check if there's already a summary in metadata
+      if (response.data.metadata?.summary) {
+        setSummary({
+          summary: response.data.metadata.summary,
+          keyPoints: response.data.metadata.key_points || []
+        });
+      }
     } catch (error) {
       console.error('Error loading transcript details:', error);
       toast.error('Failed to load transcript details');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const generateSummary = async () => {
+    try {
+      setLoadingSummary(true);
+      const response = await api.post(`/court-reporter/transcripts/${transcript.id}/summary`);
+      setSummary(response.data);
+      toast.success('Summary generated successfully');
+    } catch (error) {
+      console.error('Error generating summary:', error);
+      toast.error('Failed to generate summary');
+    } finally {
+      setLoadingSummary(false);
+    }
+  };
+
+  const reprocessTranscript = async () => {
+    try {
+      setAiProcessing(true);
+      const speakerLabels = transcriptData.speaker_identifications || {};
+      
+      const response = await api.post(`/court-reporter/transcripts/${transcript.id}/reprocess`, {
+        speakerLabels
+      });
+      
+      toast.success('Transcript reprocessed successfully');
+      // Reload transcript details
+      await loadTranscriptDetails();
+    } catch (error) {
+      console.error('Error reprocessing transcript:', error);
+      toast.error('Failed to reprocess transcript. Admin access may be required.');
+    } finally {
+      setAiProcessing(false);
     }
   };
 
@@ -179,6 +224,29 @@ const TranscriptViewer = ({ transcript, onBack }) => {
           </div>
           
           <div className="flex space-x-2">
+            {/* AI Features Dropdown */}
+            <div className="relative group">
+              <button className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                AI Tools ▼
+              </button>
+              <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-10">
+                <button
+                  onClick={generateSummary}
+                  disabled={loadingSummary}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                >
+                  {loadingSummary ? 'Generating...' : 'Generate Summary'}
+                </button>
+                <button
+                  onClick={reprocessTranscript}
+                  disabled={aiProcessing}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                >
+                  {aiProcessing ? 'Processing...' : 'Reprocess with AI'}
+                </button>
+              </div>
+            </div>
+
             <div className="relative group">
               <button className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700">
                 Export ▼
@@ -256,6 +324,35 @@ const TranscriptViewer = ({ transcript, onBack }) => {
 
         {/* Sidebar */}
         <div className="space-y-6">
+          {/* AI Summary */}
+          {summary && (
+            <div className="bg-white shadow rounded-lg p-6">
+              <h3 className="text-lg font-semibold mb-4">AI Summary</h3>
+              <div className="space-y-4">
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Summary</h4>
+                  <p className="text-sm text-gray-700 leading-relaxed">
+                    {summary.summary}
+                  </p>
+                </div>
+                
+                {summary.keyPoints && summary.keyPoints.length > 0 && (
+                  <div>
+                    <h4 className="font-medium text-gray-900 mb-2">Key Points</h4>
+                    <ul className="space-y-1">
+                      {summary.keyPoints.map((point, index) => (
+                        <li key={index} className="text-sm text-gray-700 flex items-start">
+                          <span className="text-blue-600 mr-2">•</span>
+                          {point}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Speaking Time Statistics */}
           {speakingStats.length > 0 && (
             <div className="bg-white shadow rounded-lg p-6">

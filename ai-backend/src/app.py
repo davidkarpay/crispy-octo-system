@@ -11,11 +11,15 @@ from tools.case_analyzer import CaseAnalyzer
 from chains.qa_chain import QAChain
 from utils.database import db_session
 from utils.vector_store import VectorStore
+from routes.transcription import transcription_bp
 
 load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
+
+# Register blueprints
+app.register_blueprint(transcription_bp, url_prefix='/api')
 
 # Initialize tools and chains
 legal_research = LegalResearchTool()
